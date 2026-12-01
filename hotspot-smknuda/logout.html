@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="pragma" content="no-cache">
+<meta http-equiv="expires" content="-1">
+<title>Terputus - SMK NU Darussalam</title>
+<style>
+body{margin:0;padding:16px;background:#f2f4f7;color:#222;font-family:Arial,Helvetica,sans-serif;font-size:14px}
+.box{max-width:340px;margin:20px auto;background:#fff;border:1px solid #d0d7de;border-radius:6px;padding:20px;text-align:center}
+.tag{display:inline-block;background:#fce8e6;color:#c5221f;font-size:11px;font-weight:bold;padding:4px 10px;border-radius:4px;margin-bottom:8px}
+h1{font-size:17px;margin:4px 0 12px;color:#111}
+table{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:13px;text-align:left}
+td{padding:7px 4px;border-bottom:1px solid #eee;color:#555}
+td.v{text-align:right;color:#111;font-weight:bold}
+.btn-in{display:block;width:100%;box-sizing:border-box;padding:11px;background:#1a7f37;color:#fff;font-weight:bold;border:none;border-radius:4px;font-size:13px;cursor:pointer;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="tag">SESI BERAKHIR</div>
+  <h1>Koneksi Terputus</h1>
+  <table>
+    <tr><td>Pengguna</td><td class="v">$(username)</td></tr>
+    <tr><td>Alamat IP</td><td class="v">$(ip)</td></tr>
+    <tr><td>Waktu Aktif</td><td class="v">$(uptime)</td></tr>
+    <tr><td>Data (Up / Down)</td><td class="v">$(bytes-in-nice) / $(bytes-out-nice)</td></tr>
+  </table>
+  <a class="btn-in" href="$(link-login)">Masuk Kembali</a>
+</div>
+</body>
+</html>

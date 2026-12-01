@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NetCtl SMK NU Darussalam — Panel Operasi & Lab Eksperimen</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-alt: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.15);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 60px;
+    }
+    header {
+      background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.3px; }
+    .brand small { color: #a7f3d0; font-size: 0.76rem; display: block; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+
+    .container { max-width: 1260px; margin: 0 auto; padding: 14px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--green);
+      color: #022c22;
+    }
+
+    /* Metric Strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .metric-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .metric-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    /* Master Operations Box */
+    .panel-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+      color: var(--text);
+      background: var(--card-alt);
+    }
+    .btn:hover { filter: brightness(1.12); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-outline { border-color: var(--border); background: transparent; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 7px; }
+
+    /* Router Fleet Grid */
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+    .router-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+    }
+    .router-card.offline { opacity: 0.6; border-style: dashed; }
+    .router-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .router-id { font-size: 1.02rem; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .router-sub { font-size: 0.77rem; color: var(--muted); }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-ok { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .badge-warn { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+    .badge-err { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .badge-info { background: var(--blue-bg); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+
+    .router-specs {
+      background: #0f172a;
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 0.8rem;
+      display: grid;
+      gap: 5px;
+    }
+    .spec-row { display: flex; justify-content: space-between; gap: 8px; }
+    .spec-key { color: var(--muted); }
+    .spec-val { font-weight: 600; text-align: right; }
+
+    .drift-box {
+      background: var(--amber-bg);
+      border: 1px solid rgba(245,158,11,0.35);
+      color: #fde68a;
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+    }
+
+    /* Tables & Logs */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; background: #0f172a; }
+
+    /* Forms & Modals */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .field label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    .console-out {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #a7f3d0;
+      max-height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-top: 10px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 480px;
+      width: 100%;
+      padding: 18px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot" id="liveDot"></span>
+      <div>
+        <h1>SMKNUDA NetCtl &amp; Lab Eksperimen</h1>
+        <small id="lastUpdated">Memuat telemetri jaringan...</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-outline btn-sm" onclick="refreshAll(true)">🔄 Refresh Live</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Strip Ringkasan Inti -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">MikroTik RB750Gr3</div>
+        <div class="metric-val" id="mCpu">-</div>
+        <div class="metric-sub" id="mMem">Uptime: -</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Hotspot VLAN 20</div>
+        <div class="metric-val" id="mHotspot">-</div>
+        <div class="metric-sub" id="mDhcp">DHCP Bound: -</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">OLT HIOSO 0/1/2</div>
+        <div class="metric-val" id="mOlt">-</div>
+        <div class="metric-sub" id="mPpp">PPPoE Aktif: -</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Queue 4_PONDOK</div>
+        <div class="metric-val" id="mPondok">-</div>
+        <div class="metric-sub" id="mDrops">Total Drop: 0 pkt</div>
+      </div>
+    </div>
+
+    <!-- Navigasi Tab -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('ops', this)">🎛️ Operasi Armada &amp; Mode</button>
+      <button class="tab-btn" onclick="switchTab('custom', this)">📡 Custom SSID &amp; Pondok</button>
+      <button class="tab-btn" onclick="switchTab('lab', this)">🧪 Lab Eksperimen &amp; Log Diagnosa</button>
+    </div>
+
+    <!-- TAB 1: OPERASI ARMADA & MODE -->
+    <div id="tab-ops">
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>⚡ Saklar Operasi Massal (Pilih Ruangan atau Semua)</span>
+          <div>
+            <button class="btn btn-outline btn-sm" onclick="toggleSelectAll(true)">Pilih Semua</button>
+            <button class="btn btn-outline btn-sm" onclick="toggleSelectAll(false)">Kosongkan</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-green" onclick="runFleetMode('harian', false)">🔍 Preview Mode Harian (Hotspot)</button>
+          <button class="btn btn-green" onclick="runFleetMode('harian', true)">🚀 Terapkan Mode Harian (Apply)</button>
+          <button class="btn btn-amber" onclick="runFleetMode('ujian', false)">🔍 Preview Mode Fokus Ujian</button>
+          <button class="btn btn-amber" onclick="runFleetMode('ujian', true)">🎯 Terapkan Mode Ujian (Apply)</button>
+          <button class="btn btn-blue" onclick="runFleetSync(false)">🔍 Cek Drift</button>
+          <button class="btn btn-blue" onclick="runFleetSync(true)">🛠️ Standarkan Drift (Sync Apply)</button>
+        </div>
+        <div style="margin-top:10px; font-size:0.78rem; color:var(--muted);">
+          <label style="cursor:pointer;">
+            <input type="checkbox" id="chkKeepHotspot" />
+            Tetap nyalakan SSID2 (<code>smknuda@net</code>) saat Mode Ujian diterapkan
+          </label>
+        </div>
+        <div id="opsConsole" class="console-out hidden"></div>
+      </div>
+
+      <div class="fleet-grid" id="fleetGrid"></div>
+    </div>
+
+    <!-- TAB 2: CUSTOM SSID & PONDOK -->
+    <div id="tab-custom" class="hidden">
+      <div class="panel-box">
+        <div class="panel-title">📡 Kustomisasi Fleksibel SSID &amp; Password (Tanpa Menyentuh WAN1 PPPoE)</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Target Router (pisah koma atau 'all')</label>
+            <input type="text" id="cTargets" value="GGC-03" placeholder="GGC-03,GGC-04 atau all" />
+          </div>
+          <div class="field">
+            <label>Slot SSID</label>
+            <select id="cSlot">
+              <option value="1">Slot 1 — SSID1 (Jalur Utama PPPoE / Ujian)</option>
+              <option value="2">Slot 2 — SSID2 (Jalur Bridge VLAN 20 Hotspot)</option>
+              <option value="3">Slot 3 — SSID3 (Cadangan)</option>
+              <option value="4">Slot 4 — SSID4 (Cadangan)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Status Radio SSID</label>
+            <select id="cEnable">
+              <option value="">(Tidak Diubah)</option>
+              <option value="on">ON (Aktifkan)</option>
+              <option value="off">OFF (Nonaktifkan)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Nama SSID 2.4GHz Baru (Opsional)</label>
+            <input type="text" id="cName24" placeholder="Kosongkan jika tetap" />
+          </div>
+          <div class="field">
+            <label>Nama SSID 5GHz Baru (Opsional)</label>
+            <input type="text" id="cName5" placeholder="Kosongkan jika tetap" />
+          </div>
+          <div class="field">
+            <label>Password WPA2 / Ketik 'open'</label>
+            <input type="password" id="cPass" placeholder="Kosongkan jika tetap, atau 'open'" />
+          </div>
+          <div class="field">
+            <label>Max Klien (1–32)</label>
+            <input type="number" id="cMaxUser" min="1" max="32" placeholder="32" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline" onclick="runCustomSsid(false)">🔍 Preview (Dry-Run)</button>
+          <button class="btn btn-green" onclick="runCustomSsid(true)">💾 Terapkan Perubahan SSID (Apply)</button>
+        </div>
+        <div id="customConsole" class="console-out hidden"></div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">🕌 Kontrol Cepat Bandwidth Pondok (Queue 4_PONDOK di RB750Gr3)</div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn btn-amber" onclick="runPondok('kbm', true)">🏫 Set Mode Jam Sekolah / KBM (30M + Burst 45M)</button>
+          <button class="btn btn-green" onclick="runPondok('normal', true)">🌙 Set Mode Normal / Libur (90M / 95M)</button>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Custom Max-Limit (UL/DL)</label>
+            <input type="text" id="pMaxLimit" placeholder="Contoh: 50M/50M" />
+          </div>
+          <div class="field">
+            <label>Custom Limit-At (UL/DL)</label>
+            <input type="text" id="pLimitAt" placeholder="Contoh: 20M/20M" />
+          </div>
+          <div class="field">
+            <label>Custom Burst-Limit (UL/DL)</label>
+            <input type="text" id="pBurst" placeholder="Contoh: 0/0" />
+          </div>
+        </div>
+        <button class="btn btn-blue" onclick="runPondok('custom', true)">⚙️ Terapkan Custom Limit Pondok</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: LAB EKSPERIMEN & LOG DIAGNOSA -->
+    <div id="tab-lab" class="hidden">
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>🧪 Penanda Sesi Eksperimen Jaringan (Blackbox Recorder di smknuda2)</span>
+          <span class="badge badge-info" id="dbSizeBadge">SQLite DB: - KB (Retensi 14 Hari)</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Nama Eksperimen / Uji Coba</label>
+            <input type="text" id="expName" placeholder="Misal: Uji Mode Hotspot Istirahat Siang" />
+          </div>
+          <div class="field">
+            <label>Mode / Skema yang Diuji</label>
+            <input type="text" id="expMode" placeholder="Misal: VLAN 20 Bridge + fq-codel" />
+          </div>
+          <div class="field">
+            <label>Catatan Lapangan</label>
+            <input type="text" id="expNotes" placeholder="Misal: Pantau apakah ada gagal DHCP di R.3-R.6" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-green" onclick="manageExperiment('start')">▶️ Mulai Rekam Eksperimen Baru</button>
+          <button class="btn btn-amber" onclick="manageExperiment('stop')">⏹️ Hentikan Eksperimen Aktif</button>
+          <button class="btn btn-blue" onclick="manageExperiment('snapshot')">📸 Ambil Snapshot Sekarang</button>
+          <button class="btn btn-outline" onclick="manageExperiment('setup-syslog')">📡 Aktifkan Remote Syslog MikroTik &rarr; smknuda2:5140</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">📊 Perbandingan Hasil Sesi Eksperimen (Throughput, Packet Drop, &amp; Anomali DHCP/PPPoE)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID &amp; Nama Eksperimen</th>
+                <th>Mode</th>
+                <th>Waktu Mulai &rarr; Selesai</th>
+                <th>Durasi</th>
+                <th>Peak Hotspot</th>
+                <th>Rata CPU</th>
+                <th>Paket Terbuang (Drop)</th>
+                <th>Anomali Log</th>
+              </tr>
+            </thead>
+            <tbody id="expTableBody">
+              <tr><td colspan="8" style="color:var(--muted);">Belum ada sesi eksperimen tercatat.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">📈 Statistik Antrian fq-codel MikroTik (Deteksi Pembuangan Paket / Bottleneck)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Queue</th>
+                <th>Rate Live (UL/DL)</th>
+                <th>Total Paket</th>
+                <th>Paket Terbuang (Dropped)</th>
+                <th>Status Kesehatan</th>
+              </tr>
+            </thead>
+            <tbody id="queueTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>🚨 Feed Log Diagnosa (Gagal IP, Konflik DHCP, Flapping PPPoE, Hotspot)</span>
+          <span id="catSummary" style="font-size:0.76rem; color:var(--muted);"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kategori</th>
+                <th>Perangkat / IP</th>
+                <th>Pesan Diagnosa</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Quick Edit Router -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span id="modalTitle">Atur Router</span>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <input type="hidden" id="mRouterId" />
+      <div class="btn-row" style="margin-bottom:14px;">
+        <button class="btn btn-green btn-sm" onclick="quickRouterMode('harian')">🟢 Set Mode Harian (Hotspot)</button>
+        <button class="btn btn-amber btn-sm" onclick="quickRouterMode('ujian')">🟠 Set Mode Ujian (SSID1 ON)</button>
+        <button class="btn btn-blue btn-sm" onclick="quickRouterSync()">🛠️ Standarkan Drift</button>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>Slot SSID</label>
+        <select id="mSlot">
+          <option value="1">Slot 1 — SSID1 (Ujian / PPPoE)</option>
+          <option value="2">Slot 2 — SSID2 (Hotspot VLAN 20)</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>Nama SSID 2.4GHz</label>
+        <input type="text" id="mSsid24" />
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>Nama SSID 5GHz</label>
+        <input type="text" id="mSsid5" />
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>Status Radio</label>
+        <select id="mEnable">
+          <option value="on">ON (Nyala)</option>
+          <option value="off">OFF (Mati)</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Password WPA2 Baru (Kosongkan jika tetap, atau ketik 'open')</label>
+        <input type="password" id="mPass" placeholder="Kosongkan jika tidak ganti password" />
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="saveModalSsid()">💾 Simpan ke Router</button>
+        <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let fleetState = null;
+
+    function switchTab(tab, btn) {
+      ['ops', 'custom', 'lab'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (tab === 'lab') loadTelemetryReport();
+    }
+
+    function showConsole(elId, text, isErr = false) {
+      const el = document.getElementById(elId);
+      el.classList.remove('hidden');
+      el.style.color = isErr ? '#fca5a5' : '#a7f3d0';
+      el.textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+    }
+
+    async function apiGet(url) {
+      const r = await fetch(url);
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'Request gagal');
+      return j.data;
+    }
+
+    async function apiPost(url, payload) {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'Eksekusi gagal');
+      return j;
+    }
+
+    function getSelectedTargets() {
+      const boxes = document.querySelectorAll('.chk-router:checked');
+      if (boxes.length === 0) return ['all'];
+      return Array.from(boxes).map(b => b.value);
+    }
+
+    function toggleSelectAll(state) {
+      document.querySelectorAll('.chk-router').forEach(b => { b.checked = state; });
+    }
+
+    async function refreshAll(force = false) {
+      try {
+        document.getElementById('lastUpdated').textContent = 'Mengambil data live...';
+        const d = await apiGet('/api/status?refresh=' + (force ? '1' : '0'));
+        fleetState = d;
+        renderOverview(d);
+        renderFleetCards(d);
+        document.getElementById('lastUpdated').textContent = 'Update: ' + (d.updated_at || '-');
+      } catch (e) {
+        document.getElementById('lastUpdated').textContent = 'Gagal memuat: ' + e.message;
+      }
+    }
+
+    function renderOverview(d) {
+      const tel = d.telemetry || {};
+      const olt = d.olt || {};
+      const pdk = d.pondok || {};
+      document.getElementById('mCpu').textContent = `CPU ${tel.cpu_load ?? '-'}%`;
+      document.getElementById('mMem').textContent = `Free ${tel.free_mem_mb ?? '-'} MB | Up ${tel.uptime ?? '-'}`;
+      document.getElementById('mHotspot').textContent = `${tel.hotspot_active ?? 0} User`;
+      document.getElementById('mDhcp').textContent = `DHCP Bound: ${tel.dhcp_bound ?? 0} | Wait: ${tel.dhcp_waiting ?? 0}`;
+      document.getElementById('mOlt').textContent = `${olt.online_onus ?? '-'}/${olt.total_onus ?? '-'} ONU`;
+      document.getElementById('mPpp').textContent = `PPPoE Aktif: ${tel.pppoe_active ?? '-'}`;
+      document.getElementById('mPondok').textContent = pdk.max_limit || '-';
+      document.getElementById('mDrops').textContent = `Total Drop: ${tel.total_dropped_pkts ?? 0} pkt`;
+    }
+
+    function renderFleetCards(d) {
+      const grid = document.getElementById('fleetGrid');
+      const onus = (d.olt && d.olt.onus) || [];
+      const onuMap = {};
+      onus.forEach(o => { if (o.inventory_id && o.inventory_id !== '-') onuMap[o.inventory_id] = o; });
+      const pppMap = d.mikrotik_ppp_active || {};
+
+      grid.innerHTML = '';
+      (d.routers || []).forEach(r => {
+        const onu = onuMap[r.id];
+        const ppp = pppMap[r.id];
+        const card = document.createElement('div');
+        card.className = 'router-card' + (r.reachable ? '' : ' offline');
+
+        const realDrifts = (r.drifts || []).filter(x => !x.startsWith('WebPort='));
+        let badgeHtml = '';
+        if (!r.reachable) {
+          badgeHtml = '<span class="badge badge-err">OFFLINE</span>';
+        } else if (realDrifts.length > 0) {
+          badgeHtml = '<span class="badge badge-warn">DRIFT</span>';
+        } else {
+          badgeHtml = '<span class="badge badge-ok">OK STANDAR</span>';
+        }
+
+        const s1On = r.reachable && r.ssid1_24 && r.ssid1_24.enable === '1';
+        const s2On = r.reachable && r.ssid2_24 && r.ssid2_24.enable === '1';
+        const s1Txt = r.reachable ? `${r.ssid1_24?.ssid || '-'} (${s1On ? 'ON' : 'OFF'})` : '-';
+        const s2Txt = r.reachable ? `${r.ssid2_24?.ssid || '-'} (${s2On ? 'ON' : 'OFF'})` : '-';
+        const rxTxt = onu ? `${onu.port} (${onu.rx_power})` : (r.id === 'LAB-KOMPUTER' ? 'Ether4 LAN' : '-');
+        const upTxt = ppp ? ppp.uptime : '-';
+
+        let driftHtml = '';
+        if (r.drifts && r.drifts.length > 0) {
+          driftHtml = `<div class="drift-box">${r.drifts.join('<br/>')}</div>`;
+        }
+
+        card.innerHTML = `
+          <div>
+            <div class="router-head">
+              <div>
+                <div class="router-id">
+                  <input type="checkbox" class="chk-router" value="${r.id}" />
+                  <span>${r.id}</span>
+                  <span style="font-size:0.8rem; color:var(--muted); font-weight:500;">(${r.room})</span>
+                </div>
+                <div class="router-sub">${r.ip}${r.port ? ':' + r.port : ''} &bull; Uptime PPPoE: ${upTxt}</div>
+              </div>
+              ${badgeHtml}
+            </div>
+            <div class="router-specs" style="margin-top:10px;">
+              <div class="spec-row"><span class="spec-key">OLT PON &amp; Redaman</span><span class="spec-val">${rxTxt}</span></div>
+              <div class="spec-row"><span class="spec-key">Channel (2.4G / 5G)</span><span class="spec-val">${r.ch24 || '-'} / ${r.ch5 || '-'} (MTU ${r.wan1_mtu || '-'})</span></div>
+              <div class="spec-row"><span class="spec-key">SSID1 (Ujian)</span><span class="spec-val" style="color:${s1On ? '#fbbf24' : '#94a3b8'}">${s1Txt}</span></div>
+              <div class="spec-row"><span class="spec-key">SSID2 (Hotspot V20)</span><span class="spec-val" style="color:${s2On ? '#34d399' : '#94a3b8'}">${s2Txt}</span></div>
+            </div>
+            ${driftHtml ? '<div style="margin-top:8px;">' + driftHtml + '</div>' : ''}
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" onclick='openEditModal(${JSON.stringify(r)})' ${!r.reachable ? 'disabled' : ''}>⚙️ Atur Wi-Fi / Mode</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function runFleetMode(preset, apply) {
+      const targets = getSelectedTargets();
+      const keepHs = document.getElementById('chkKeepHotspot').checked;
+      if (apply && !confirm(`Terapkan Mode '${preset.toUpperCase()}' pada target: ${targets.join(', ')}?`)) return;
+      try {
+        showConsole('opsConsole', `Menjalankan mode ${preset} (${apply ? 'APPLY' : 'PREVIEW'}) pada ${targets.join(', ')}...`);
+        const res = await apiPost('/api/mode', { preset, targets, keep_hotspot: keepHs, apply });
+        showConsole('opsConsole', res.result);
+        if (apply) await refreshAll(true);
+      } catch (e) {
+        showConsole('opsConsole', 'Error: ' + e.message, true);
+      }
+    }
+
+    async function runFleetSync(apply) {
+      const targets = getSelectedTargets();
+      if (apply && !confirm(`Standarkan semua drift pada target: ${targets.join(', ')}?`)) return;
+      try {
+        showConsole('opsConsole', `Menjalankan sync (${apply ? 'APPLY' : 'PREVIEW'}) pada ${targets.join(', ')}...`);
+        const res = await apiPost('/api/sync', { targets, apply });
+        showConsole('opsConsole', res.result);
+        if (apply) await refreshAll(true);
+      } catch (e) {
+        showConsole('opsConsole', 'Error: ' + e.message, true);
+      }
+    }
+
+    async function runCustomSsid(apply) {
+      const targets = document.getElementById('cTargets').value || 'all';
+      const slot = parseInt(document.getElementById('cSlot').value, 10);
+      const enable = document.getElementById('cEnable').value;
+      const name24 = document.getElementById('cName24').value;
+      const name5 = document.getElementById('cName5').value;
+      const password = document.getElementById('cPass').value;
+      const max_user = document.getElementById('cMaxUser').value;
+      if (apply && !confirm(`Terapkan kustomisasi SSID Slot ${slot} ke ${targets}?`)) return;
+      try {
+        showConsole('customConsole', `Menjalankan konfigurasi SSID (${apply ? 'APPLY' : 'PREVIEW'})...`);
+        const res = await apiPost('/api/ssid', { targets, slot, enable, name24, name5, password, max_user, apply });
+        showConsole('customConsole', res.result);
+        if (apply) await refreshAll(true);
+      } catch (e) {
+        showConsole('customConsole', 'Error: ' + e.message, true);
+      }
+    }
+
+    async function runPondok(preset, apply) {
+      const max_limit = document.getElementById('pMaxLimit').value;
+      const limit_at = document.getElementById('pLimitAt').value;
+      const burst_limit = document.getElementById('pBurst').value;
+      if (apply && !confirm(`Ubah limit Queue 4_PONDOK ke mode '${preset.toUpperCase()}'?`)) return;
+      try {
+        showConsole('customConsole', `Mengatur Queue 4_PONDOK ke ${preset}...`);
+        const res = await apiPost('/api/pondok', { preset, max_limit, limit_at, burst_limit, apply });
+        showConsole('customConsole', res.result);
+        await refreshAll(true);
+      } catch (e) {
+        showConsole('customConsole', 'Error: ' + e.message, true);
+      }
+    }
+
+    function openEditModal(r) {
+      document.getElementById('mRouterId').value = r.id;
+      document.getElementById('modalTitle').textContent = `${r.id} (${r.room} — ${r.ip}:${r.port})`;
+      document.getElementById('mSlot').value = '1';
+      document.getElementById('mSsid24').value = r.ssid1_24?.ssid || '';
+      document.getElementById('mSsid5').value = r.ssid1_5?.ssid || '';
+      document.getElementById('mEnable').value = r.ssid1_24?.enable === '1' ? 'on' : 'off';
+      document.getElementById('mPass').value = '';
+      document.getElementById('editModal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('show');
+    }
+
+    async function quickRouterMode(preset) {
+      const id = document.getElementById('mRouterId').value;
+      closeModal();
+      showConsole('opsConsole', `Mengubah ${id} ke mode ${preset}...`);
+      try {
+        const res = await apiPost('/api/mode', { preset, targets: [id], apply: true });
+        showConsole('opsConsole', res.result);
+        await refreshAll(true);
+      } catch (e) {
+        showConsole('opsConsole', 'Error: ' + e.message, true);
+      }
+    }
+
+    async function quickRouterSync() {
+      const id = document.getElementById('mRouterId').value;
+      closeModal();
+      showConsole('opsConsole', `Menstandarkan drift pada ${id}...`);
+      try {
+        const res = await apiPost('/api/sync', { targets: [id], apply: true });
+        showConsole('opsConsole', res.result);
+        await refreshAll(true);
+      } catch (e) {
+        showConsole('opsConsole', 'Error: ' + e.message, true);
+      }
+    }
+
+    async function saveModalSsid() {
+      const id = document.getElementById('mRouterId').value;
+      const slot = parseInt(document.getElementById('mSlot').value, 10);
+      const name24 = document.getElementById('mSsid24').value;
+      const name5 = document.getElementById('mSsid5').value;
+      const enable = document.getElementById('mEnable').value;
+      const password = document.getElementById('mPass').value;
+      closeModal();
+      showConsole('opsConsole', `Menyimpan perubahan SSID Slot ${slot} pada ${id}...`);
+      try {
+        const res = await apiPost('/api/ssid', { targets: [id], slot, name24, name5, enable, password, apply: true });
+        showConsole('opsConsole', res.result);
+        await refreshAll(true);
+      } catch (e) {
+        showConsole('opsConsole', 'Error: ' + e.message, true);
+      }
+    }
+
+    async function loadTelemetryReport() {
+      try {
+        const rep = await apiGet('/api/telemetry?hours=24&limit=60');
+        document.getElementById('dbSizeBadge').textContent = `SQLite DB: ${rep.db_size_kb} KB (Retensi ${rep.retention_days} Hari)`;
+
+        // Render Eksperimen
+        const expTb = document.getElementById('expTableBody');
+        if (!rep.experiments || rep.experiments.length === 0) {
+          expTb.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">Belum ada sesi eksperimen tercatat. Klik "Mulai Rekam Eksperimen Baru" di atas.</td></tr>';
+        } else {
+          expTb.innerHTML = rep.experiments.map(ex => {
+            const m = ex.metrics || {};
+            const st = ex.end_ts ? `<span class="badge badge-info">Selesai</span>` : `<span class="badge badge-ok">AKTIF MEREKAM</span>`;
+            const dropBadge = m.delta_dropped_pkts > 0 ? `<span class="badge badge-warn">${m.delta_dropped_pkts} pkt</span>` : `<span class="badge badge-ok">0 pkt</span>`;
+            return `<tr>
+              <td><strong>#${ex.id} ${ex.name}</strong> ${st}<div style="font-size:0.74rem;color:var(--muted);">${ex.notes || ''}</div></td>
+              <td>${ex.mode_preset || '-'}</td>
+              <td>${ex.start_ts}<br/>&rarr; ${ex.end_ts || 'Sekarang'}</td>
+              <td>${m.duration_min ?? 0} mnt</td>
+              <td>${m.peak_hotspot ?? 0} user</td>
+              <td>${m.avg_cpu ?? 0}%</td>
+              <td>${dropBadge}</td>
+              <td>${m.anomalies_count ?? 0} kejadian</td>
+            </tr>`;
+          }).join('');
+        }
+
+        // Render Queues
+        const qTb = document.getElementById('queueTableBody');
+        qTb.innerHTML = (rep.latest_queues || []).map(q => {
+          const ok = (q.dropped_sum || 0) === 0;
+          return `<tr>
+            <td><strong>${q.name}</strong></td>
+            <td>${q.rate}</td>
+            <td>${q.packets}</td>
+            <td>${q.dropped}</td>
+            <td>${ok ? '<span class="badge badge-ok">0% Drop (Stabil)</span>' : '<span class="badge badge-warn">Ada Paket Drop</span>'}</td>
+          </tr>`;
+        }).join('');
+
+        // Render Log Events
+        const cats = rep.category_counts || {};
+        document.getElementById('catSummary').textContent = Object.keys(cats).map(k => `${k}: ${cats[k]}`).join(' | ');
+        const lTb = document.getElementById('logTableBody');
+        if (!rep.events || rep.events.length === 0) {
+          lTb.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">Belum ada event anomali tercatat.</td></tr>';
+        } else {
+          lTb.innerHTML = rep.events.map(ev => {
+            let bClass = 'badge-info';
+            if (ev.severity === 'warning') bClass = 'badge-warn';
+            if (ev.severity === 'error' || ev.severity === 'critical') bClass = 'badge-err';
+            const repCnt = ev.repeat_count > 1 ? ` <strong>(x${ev.repeat_count})</strong>` : '';
+            return `<tr>
+              <td style="white-space:nowrap;">${ev.ts}</td>
+              <td><span class="badge ${bClass}">${ev.category}</span></td>
+              <td><code>${ev.device_hint || ev.src_ip || '-'}</code></td>
+              <td>${ev.message}${repCnt}</td>
+            </tr>`;
+          }).join('');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function manageExperiment(action) {
+      try {
+        const payload = { action };
+        if (action === 'start') {
+          payload.name = document.getElementById('expName').value || 'Eksperimen Mode Jaringan';
+          payload.mode_preset = document.getElementById('expMode').value || 'harian';
+          payload.notes = document.getElementById('expNotes').value || '';
+        } else if (action === 'setup-syslog') {
+          if (!confirm('Aktifkan pengiriman Remote Syslog UDP (dhcp, hotspot, pppoe, warning, error) dari MikroTik RB750Gr3 ke smknuda2 (10.10.11.74:5140)?')) return;
+          payload.apply = true;
+        }
+        await apiPost('/api/experiment', payload);
+        await loadTelemetryReport();
+        await refreshAll(true);
+      } catch (e) {
+        alert('Gagal: ' + e.message);
+      }
+    }
+
+    refreshAll(false);
+  </script>
+</body>
+</html>

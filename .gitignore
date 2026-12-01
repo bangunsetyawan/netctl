@@ -1,0 +1,15 @@
+# Kredensial — JANGAN PERNAH di-commit
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+
+# Data operasional — database telemetri live (besar, berubah terus)
+data/
+
+# Backup & arsip operasional
+backups/
+*.zip
+*.tar.gz
