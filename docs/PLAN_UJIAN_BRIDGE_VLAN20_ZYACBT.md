@@ -65,3 +65,26 @@ Status baseline live per 2 Desember 2026: **12/12 ONU Online**, seluruh 9 router
 
 ### Langkah 4 — Rencana Wi-Fi Pengawas *(Tahap Akhir)*
 - Dibahas dan dirancang setelah Langkah 1–3 selesai dan teruji.
+
+---
+
+## Status Produksi Terverifikasi (02 Des 2026)
+
+Seluruh **9 ruang ujian (total 235 siswa)** telah aktif, terverifikasi konek Wi-Fi, internet OFF, dan akses `http://10.10.10.10` (ZyaCBT) lancar:
+
+| Ruang | Kelas & Jumlah | Perangkat | Mode Ujian Aktif |
+|---|---|---|---|
+| R.1 | XII TKR (27) | `GGC-01` (`10.10.10.101`) | Bridge VLAN 20 (`CBT_RUANG_1`) |
+| R.2 | XI TKR (26) | `GGC-02` (`10.10.10.102`) | Bridge VLAN 20 (`CBT_RUANG_2`) |
+| R.3 | X TKJ (25) | `GGC-03` (`10.10.10.103`) | Bridge VLAN 20 (`CBT_RUANG_3`) |
+| R.4 | X AK (27) | `GGC-04` (`10.10.10.104`) | Bridge VLAN 20 (`CBT_RUANG_4`) |
+| R.5 | X TKR (27) | `GGC-05` (`10.10.10.105`) | Bridge VLAN 20 (`CBT_RUANG_5`) |
+| R.6 | XI TKJ (27) | `GGC-06` (`10.10.10.106`) | Bridge VLAN 20 (`CBT_RUANG_6`) |
+| R.7 | XII TKJ (26) | `GGC-07` (`10.10.10.107`) | Bridge VLAN 20 (`CBT_RUANG_7`) |
+| R.8 | XII AK (26) | `GGC-08` (`10.10.10.108`) | Bridge VLAN 20 (`CBT_RUANG_8`) |
+| R.9 | XI AK (24) | `PW-01` (`10.10.10.109`) | WAN1 PPPoE + DHCP lokal ON (`CBT_RUANG_9`), blokir internet via `UJIAN_PPPOE_KELAS` + Rule #14 |
+
+### Penyesuaian Produksi di `RB750Gr3` (`10.10.10.1`) & `smknuda2` (`10.10.10.10`)
+1. **Anti-"Tidak Ada Koneksi Internet" HP/Chromebook:** 12 DNS Static `[UJIAN-PROBE]` mengarah ke `10.10.10.10` + Apache `cbt-connectivity-check.conf` (`/var/www/cbt-probe/`, respon `HTTP 204` / `Success`).
+2. **Fallback Cepat HTTP untuk Chromebook/Chrome (Rule `7b2`):** `chain=forward protocol=tcp dst-address=10.10.10.10 dst-port=443 action=reject reject-with=tcp-reset` ditempatkan sebelum Rule `7c` agar Chrome HTTPS-Upgrade tidak menunggu timeout dan langsung jatuh ke `http://10.10.10.10:80`.
+3. **Blokir Internet PPPoE Ruang 9 (Rule #14):** `UJIAN_PPPOE_KELAS` diperluas ke `10.10.10.11-10.10.10.109` dan Rule #14 diaktifkan (ikut otomatis di-toggle di `tools/netctl.py` saat `mode ujian` / `mode harian`).

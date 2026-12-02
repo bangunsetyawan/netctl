@@ -679,17 +679,19 @@ def get_mikrotik_vlan20_state() -> dict:
 
 
 def set_mikrotik_vlan20_mode(mode: str) -> dict:
-    """Toggle Hotspot Server (hs-smknuda), Firewall Blokir Internet VLAN 20, & DNS Probe [UJIAN-PROBE] di RB750Gr3."""
+    """Toggle Hotspot Server (hs-smknuda), Firewall Blokir Internet VLAN 20 & PPPoE Kelas, & DNS Probe [UJIAN-PROBE] di RB750Gr3."""
     if mode == "ujian":
         run_mikrotik_ssh(
             '/ip hotspot set [find name="hs-smknuda"] disabled=yes; '
             '/ip firewall filter set [find chain=forward in-interface=br-hotspot-vlan20 out-interface=ether1-WAN action=drop] disabled=no; '
+            '/ip firewall filter set [find chain=forward src-address-list=UJIAN_PPPOE_KELAS out-interface=ether1-WAN action=drop] disabled=no; '
             '/ip dns static set [find comment~"UJIAN-PROBE"] disabled=no; '
             '/ip dns cache flush'
         )
     elif mode == "harian":
         run_mikrotik_ssh(
             '/ip firewall filter set [find chain=forward in-interface=br-hotspot-vlan20 out-interface=ether1-WAN action=drop] disabled=yes; '
+            '/ip firewall filter set [find chain=forward src-address-list=UJIAN_PPPOE_KELAS out-interface=ether1-WAN action=drop] disabled=yes; '
             '/ip dns static set [find comment~"UJIAN-PROBE"] disabled=yes; '
             '/ip dns cache flush; '
             '/ip hotspot set [find name="hs-smknuda"] disabled=no'

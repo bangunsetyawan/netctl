@@ -363,7 +363,7 @@
       "olt_port": "0/1/2:11",
       "olt_port_stale": "0/1/1:1",
       "web_port_observed": 80,
-      "status_note": "Ruang 9 (XP80DB); PPPoE aktif 10.10.10.109; WAN2 VLAN 20 Bridge aktif; OLT 0/1/2:11 Up (-17.88 dBm); catatan OLT ada entri stale/down di 0/1/1:1",
+      "status_note": "Ruang 9 (XP80DB); Mode Ujian aktif via WAN1 PPPoE 10.10.10.109 + DHCP lokal ON (192.168.1.2..100), internet diblokir via UJIAN_PPPOE_KELAS & Rule #14; OLT 0/1/2:11 Up (-17.85 dBm); catatan OLT ada entri stale/down di 0/1/1:1",
       "ujian_ssid": "CBT_RUANG_9",
       "ujian_password": "smknuda9",
       "target_ch24": "11",
