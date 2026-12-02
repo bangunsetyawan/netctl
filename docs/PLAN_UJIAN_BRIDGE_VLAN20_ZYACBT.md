@@ -63,8 +63,10 @@ Status baseline live per 2 Desember 2026: **12/12 ONU Online**, seluruh 9 router
 2. Verifikasi dengan `netctl.py drift` dan `pw_tool.py status PW-01`.
 3. Simulasi rollback ke **Mode Harian** (`smknuda@net` + Hotspot ON) dan verifikasi normal kembali.
 
-### Langkah 4 — Rencana Wi-Fi Pengawas *(Tahap Akhir)*
-- Dibahas dan dirancang setelah Langkah 1–3 selesai dan teruji.
+### Langkah 4 — Rencana Wi-Fi Pengawas *(Selesai Dieksekusi 02 Des 2026 Malam)*
+- Diaktifkan pada **5 titik (`GGC-01`, `GGC-03`, `GGC-05`, `GGC-07`, `GGC-08`)** melalui **`Slot 1` `2.4G` (`WAN 1 PPPoE`)**: SSID **`Pengawas`**, WPA2 **`gurukuat`**, `5G` Slot 1 tetap **OFF**, DHCP lokal ONT **`ServerEnable=1`** (`192.168.1.2–254`, DNS `10.10.10.1` & `1.1.1.1`).
+- Jalur siswa (`Slot 2` Bridge VLAN 20) tetap terisolasi oleh `bitBind` + `LdarRule5=2`.
+- Di `RB750Gr3`, `UJIAN_PPPOE_KELAS` dipersempit ke `10.10.10.11-10.10.10.100`, `.102`, `.104`, `.106`, `.109` (`PW-01` Ruang 9) agar 5 titik `Pengawas` bebas internet.
 
 ---
 
