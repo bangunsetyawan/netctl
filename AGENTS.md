@@ -1,7 +1,7 @@
 # BRIEF PENGENALAN & SOP OPERASIONAL JARINGAN SMK NU DARUSSALAM (UNTUK MEMORI MUS)
 
 **Pemilik & Mandor Utama:** Bangun Setyawan (panggil: **Beng**)  
-**Tanggal Baseline:** 30 November 2026  
+**Tanggal Baseline:** 02 Desember 2026  
 **Lokasi Kerja Eksekusi:** PC `nomena` (`/home/nomena/projects/mikrotik-smk/`) & Server `smknuda2` (`10.10.11.74` / `10.10.10.10` / Tailscale `100.98.131.115`, folder `/home/smknuda2/mikrotik-smk/`)
 
 ---
@@ -44,59 +44,65 @@ Di dalam `/home/smknuda2/mikrotik-smk/` sudah terpasang lengkap:
    - Membawa `VLAN 1 Untagged` (PPPoE & manajemen) + `VLAN 20 Tagged` (Hotspot). Dieksekusi via `tools/tplink_cli.py`.
 
 4. **OLT EPON `HIOSO HA7302CST` (`10.10.10.4`):**
-   - `PON 0/1/2` melayani seluruh ONU produksi sekolah (10/10 ONU Online per 30 Nov 2026: `GGC-01` s/d `GGC-08`, `HUAWEI-01`, `BDCOM-01`). Dicek via `tools/olt_telemetry.py`.
+   - Melayani seluruh ONU produksi sekolah (**12/12 ONU Online** per 02 Des 2026: `GGC-01` s/d `GGC-08`, `PW-01`, `HUAWEI-01`, `HUAWEI-02`, `BDCOM-01`). Dicek via `tools/olt_telemetry.py`.
 
-5. **Armada Endpoint Ruangan (`inventory/devices.json`):**
-   - **`GGC-01` s/d `GGC-08`** (`10.10.10.101` – `10.10.10.108`, tipe `ggclink` ZTE OEM, semua **Online**; `GGC-09` `10.10.10.109` & `KANTOR-SMK` `10.10.10.110` **Offline**):
-     - **Slot 1 (`SSID1` — WAN1 PPPoE NAT):** `RUANG_1` s/d `RUANG_9` (+ `_5G`) untuk mode fokus **Ujian**.
-     - **Slot 2 (`SSID2` — WAN2 Bridge VLAN 20):** `smknuda@net` & `smknuda@net_5G` untuk mode **Hotspot Harian** yang langsung ditangani Captive Portal `RB750Gr3`.
-   - **`LAB-KOMPUTER`** (`192.168.50.254`, tipe `ggclink` di `Ether4`): Dual-network Lab + Hotspot `VLAN 20` (saat ini **Offline**; unit lama `F8:6C:E1:77:3B:47` dipindah ke `GGC-08`).
-   - **`HUAWEI-01`** (`10.10.10.201`, Ruang Kepsek, tipe `huawei`): PPPoE `SMK_100` (**Online**). *(Catatan: `netctl.py` saat ini memproses otomasi SSID khusus untuk tipe `ggclink`; `HUAWEI-01` dipantau lewat OLT & PPPoE).*
+5. **Armada Endpoint Ruangan (`inventory/devices.json` — Baseline Ujian ASAS Ganjil 2026/2027):**
+   - **`GGC-01` s/d `GGC-08`** (`10.10.10.101` – `10.10.10.108`, Ruang 1–8, tipe `ggclink` ZTE OEM, semua **Online**):
+     - **Mode Harian:** Slot 2 (`Bridge VLAN 20`) = `smknuda@net` & `smknuda@net_5G` (OPEN, Captive Portal `hs-smknuda`), Slot 1 OFF, DHCP lokal OFF.
+     - **Mode Ujian (AKTIF per 02 Des 2026):** Slot 2 (`Bridge VLAN 20`) = `CBT_RUANG_1`..`CBT_RUANG_8` (2.4G & 5G nama kembar, WPA2 `smknuda1`..`smknuda8`), Slot 1 OFF, DHCP lokal OFF, auto-reboot setelah ganti SSID/security. Internet diblokir via Rule #13 (`br-hotspot-vlan20`).
+   - **`PW-01`** (`10.10.10.109`, Ruang 9, tipe `xp80db`, **Online**):
+     - **Mode Ujian (AKTIF per 02 Des 2026):** WAN1 PPPoE (`10.10.10.109`) + DHCP lokal ON (`192.168.1.2..100`), SSID `CBT_RUANG_9` (WPA2 `smknuda9`), internet diblokir via `UJIAN_PPPOE_KELAS` (`10.10.10.11-10.10.10.109`) + Rule #14. Dikelola via `tools/pw_tool.py`.
+   - **`HUAWEI-01`** (`10.10.10.201`, Ruang Kepsek, Wi-Fi OFF) & **`HUAWEI-02`** (`10.10.10.202`, Lab FO, SSID `Lab. Fiber Optik` — ber-internet): PPPoE `SMK_100` (**Online**, di luar blokir `UJIAN_PPPOE_KELAS`).
+   - **Proteksi & Optimalisasi Ujian ZyaCBT (`10.10.10.10`):**
+     - `RB750Gr3`: Hotspot `hs-smknuda` OFF saat ujian; Rule #9 (`accept` TCP `10.10.10.10:80`), Rule `7b2` (`reject tcp-reset` TCP `10.10.10.10:443` agar Chrome/Chromebook HTTPS-Upgrade langsung fallback ke HTTP), Rule #13 (blokir internet VLAN 20), Rule #14 (blokir internet PPPoE `10.10.10.11-10.10.10.109`), dan 12 DNS Static `[UJIAN-PROBE]` → `10.10.10.10`.
+     - `smknuda2` (`zyacbt-web` Apache2): `/var/www/cbt-probe/` + `/etc/apache2/conf-available/cbt-connectivity-check.conf` membalas `/generate_204` & `/gen_204` (`HTTP 204`) serta `/hotspot-detect.html` (`Success`) agar HP/Chromebook tidak memunculkan peringatan "Tidak ada koneksi internet".
 
 ---
 
-## 3. Buku Komando Eksekusi Cepat di `smknuda2`
+## 3. Buku Komando & Daftar Lengkap Tools (`tools/`)
 
-Saat Beng memberi perintah lewat chat (misal: *"Cek kondisi jaringan"*, *"Ubah semua kelas ke mode ujian"*, atau *"Ganti SSID Ruang 3 & 4"*), jalankan perintah berikut melalui SSH di `smknuda2`:
+Saat Beng memberi perintah lewat chat, jalankan perintah berikut di `/home/smknuda2/mikrotik-smk` (atau `/home/nomena/projects/mikrotik-smk` di PC `nomena`):
 
 ```bash
 cd /home/smknuda2/mikrotik-smk
 
-# A. Audit status live (OLT + PPPoE MikroTik + semua router GGC yang aktif)
-python3 tools/netctl.py drift
+# 1. tools/netctl.py — Kontrol utama GGC-01..08, MikroTik RB750Gr3, & Telemetry
+python3 tools/netctl.py drift                        # Audit live OLT + PPPoE + GGC-01..08
+python3 tools/netctl.py mode ujian all               # Dry-run Mode Ujian (Bridge VLAN 20)
+python3 tools/netctl.py mode ujian all --apply       # Eksekusi Mode Ujian + auto-reboot + toggle RB750Gr3 (HS OFF, Rule #13/#14 ON, DNS Probe ON)
+python3 tools/netctl.py mode harian all --apply      # Rollback ke Mode Harian (smknuda@net OPEN + HS ON + Rule #13/#14 OFF + DNS Probe OFF)
+python3 tools/netctl.py sync all --apply             # Standarisasi drift SSID/Channel/MTU/Comment PPPoE
+python3 tools/netctl.py pondok status                # Cek bandwidth 4_PONDOK
+python3 tools/netctl.py pondok kbm --apply           # 30M/30M + Burst 45M
+python3 tools/netctl.py pondok normal --apply        # 90M/95M
+python3 tools/netctl.py telemetry report --hours 24  # Laporan Blackbox SQLite (telemetry.db)
 
-# B. Cek detail redaman optik Rx Power (dBm) semua ONU di OLT HIOSO
+#    Ganti SSID/Password custom pada GGC tertentu (--slot 1 = PPPoE, --slot 2 = VLAN 20):
+NETCTL_PASS="passwordbaru123" python3 tools/netctl.py ssid \
+  --slot 2 --name24 "CBT_RUANG_3" --name5 "CBT_RUANG_3" \
+  --enable on --password-env NETCTL_PASS GGC-03 --apply
+
+# 2. tools/pw_tool.py — Audit & kontrol ONT XP80DB (PW-01 Ruang 9 & PW-02)
+python3 tools/pw_tool.py status PW-01                # Audit live PW-01 (OLT + PPPoE + WAN + DHCP + WLAN 2.4G/5G)
+python3 tools/pw_tool.py mode ujian PW-01 --apply    # Set Mode Ujian PW-01 + auto-reboot (tambah --no-reboot jika tidak perlu reboot)
+python3 tools/pw_tool.py mode harian PW-01 --apply   # Rollback Mode Harian PW-01
+
+# 3. tools/olt_telemetry.py — Cek redaman optik Rx Power (dBm) & status semua ONU di OLT HIOSO
 python3 tools/olt_telemetry.py
 
-# C. Ganti Mode Operasi Ruangan:
-#    - 'harian' : SSID2 (smknuda@net) ON, SSID1 (RUANG_X) OFF
-#    - 'ujian'  : SSID1 (RUANG_X) ON, SSID2 (smknuda@net) OFF (kecuali ditambah --keep-hotspot)
-python3 tools/netctl.py mode ujian all           # Dry-run dulu!
-python3 tools/netctl.py mode ujian all --apply   # Eksekusi nyata
-
-# D. Ganti Nama SSID / Status ON-OFF / Password secara custom
-#    --slot 1 = SSID Utama (WAN1 PPPoE), --slot 2 = SSID Hotspot (VLAN 20)
-#    Jika ber-password WPA2, lempar lewat environment variable (--password-env):
-NETCTL_PASS="passwordbaru123" python3 tools/netctl.py ssid \
-  --slot 1 --name24 "UJIAN_TKJ" --name5 "UJIAN_TKJ_5G" \
-  --enable on --password-env NETCTL_PASS GGC-03 GGC-04 --apply
-
-#    Jika Open Wi-Fi (tanpa password), gunakan string kosong atau --open pada mode:
-NETCTL_PASS="" python3 tools/netctl.py ssid --slot 1 --enable on --password-env NETCTL_PASS GGC-03 --apply
-
-# E. Standarisasi otomatis jika ada drift SSID/Channel/MTU/Comment PPPoE
-python3 tools/netctl.py sync all --apply
-
-# F. Cek atau ubah kebijakan bandwidth Pondok (4_PONDOK)
-python3 tools/netctl.py pondok status
-python3 tools/netctl.py pondok kbm --apply      # 30M/30M + Burst 45M
-python3 tools/netctl.py pondok normal --apply   # 90M/95M
-
-# G. Cek CLI Switch TP-Link TL-SG3210
+# 4. tools/tplink_cli.py — Eksekusi perintah CLI ke Switch TP-Link TL-SG3210 (10.10.10.3)
 python3 tools/tplink_cli.py "show interface status"
 
-# H. Cek laporan analitik & log kejadian dari Blackbox SQLite (telemetry.db)
-python3 tools/netctl.py telemetry report --hours 24
+# 5. tools/generate_poster_ujian.py — Generator Poster A4 PDF (QR Wi-Fi, Nama WiFi, Password, 10.10.10.10, Aturan)
+python3 tools/generate_poster_ujian.py               # Generate 9 halaman A4 -> docs/poster-ujian/POSTER_UJIAN_9_RUANG_A4.pdf
+python3 tools/generate_poster_ujian.py --only 1      # Generate contoh 1 ruang saja
+
+# 6. Tools pendukung lainnya di tools/:
+#    - tools/config.py             : loader kredensial .env (jangan tampilkan isi .env di chat!)
+#    - tools/telemetry_db.py       : skema & query Blackbox SQLite (data/telemetry.db)
+#    - tools/ggc_tool.py           : utilitas low-level GGC-Link
+#    - tools/ggc_vlan20_helper.py  : helper konfigurasi Bridge VLAN 20 GGC-Link
+#    - tools/fleet_audit.py        : audit cepat armada router
 ```
 
 ---
