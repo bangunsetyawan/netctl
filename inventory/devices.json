@@ -58,8 +58,12 @@
       "name": "TP-Link Outdoor CPE220 v2.0",
       "ip": "10.10.10.5",
       "subnet": "10.10.10.0/23",
-      "role": "Outdoor Access Point Halaman / Lapangan (di belakang Gi1/0/6)",
-      "ports": {"http": 80}
+      "role": "Access Point Ruang Server (Bridge br0, di belakang Gi1/0/6)",
+      "ports": {"http": 80, "ssh": 22},
+      "ssid": "NU_DARUSSALAM",
+      "channel": 1,
+      "vlan": 1,
+      "status_note": "Aktif (Mode AP Bridge, SSID=NU_DARUSSALAM, Ch 1 / 20 MHz, TxPower 6 dBm / 18 dBm EIRP)"
     }
   ],
   "servers_and_Static_endpoints": [
