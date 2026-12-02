@@ -327,7 +327,15 @@ def set_wlan_security(c: GGCClient, band: str, slot: int, password: str = None):
 def set_local_dhcp_server(c: GGCClient, enable: bool):
     """Nyalakan (enable=True untuk Mode Ujian/Router) atau Matikan (enable=False untuk Mode Hotspot) DHCP lokal GGC-Link."""
     if not enable:
-        disable_local_dhcp_for_hotspot(c)
+        for attempt in range(2):
+            try:
+                disable_local_dhcp_for_hotspot(c)
+                return
+            except Exception:
+                if attempt == 0:
+                    time.sleep(3.0)
+                else:
+                    raise
         return
     page_d = "net_dhcp_dynamic_t.gch"
     hd = c.get_page(page_d)
@@ -343,6 +351,20 @@ def set_local_dhcp_server(c: GGCClient, enable: bool):
     pd["IF_ACTION"] = "apply"
     pd["_SESSION_TOKEN"] = get_session_token(hd)
     c.post_page(page_d, pd)
+
+
+def reboot_ggc_router(c: GGCClient):
+    """Kirim perintah reboot bersih (IF_ACTION=devrestart) ke ONT GGC-Link."""
+    page = "manager_dev_conf_t.gch"
+    h = c.get_page(page)
+    payload = parse_form_fields(h)
+    payload["IF_ACTION"] = "devrestart"
+    payload["_SESSION_TOKEN"] = get_session_token(h)
+    try:
+        c.post_page(page, payload)
+    except Exception:
+        # Router bisa langsung memutus koneksi saat mulai reboot
+        pass
 
 
 def resolve_targets(target_args: list) -> list:
@@ -640,11 +662,59 @@ def cmd_sync(args):
             print(json.dumps(results, indent=2))
 
 
+def get_mikrotik_vlan20_state() -> dict:
+    """Baca status Hotspot Server (hs-smknuda) & Firewall Blokir Internet VLAN 20 di RB750Gr3."""
+    hs_out = run_mikrotik_ssh('/ip hotspot print terse where name="hs-smknuda"')
+    fw_out = run_mikrotik_ssh(
+        '/ip firewall filter print terse where chain=forward in-interface=br-hotspot-vlan20 out-interface=ether1-WAN action=drop'
+    )
+    hs_disabled = (" X " in f" {hs_out} ") or ("disabled=yes" in hs_out)
+    fw_disabled = (" X " in f" {fw_out} ") or ("disabled=yes" in fw_out)
+    return {
+        "hotspot_enabled": not hs_disabled,
+        "internet_blocked": not fw_disabled,
+        "raw_hs": hs_out.strip(),
+        "raw_fw": fw_out.strip(),
+    }
+
+
+def set_mikrotik_vlan20_mode(mode: str) -> dict:
+    """Toggle Hotspot Server (hs-smknuda), Firewall Blokir Internet VLAN 20, & DNS Probe [UJIAN-PROBE] di RB750Gr3."""
+    if mode == "ujian":
+        run_mikrotik_ssh(
+            '/ip hotspot set [find name="hs-smknuda"] disabled=yes; '
+            '/ip firewall filter set [find chain=forward in-interface=br-hotspot-vlan20 out-interface=ether1-WAN action=drop] disabled=no; '
+            '/ip dns static set [find comment~"UJIAN-PROBE"] disabled=no; '
+            '/ip dns cache flush'
+        )
+    elif mode == "harian":
+        run_mikrotik_ssh(
+            '/ip firewall filter set [find chain=forward in-interface=br-hotspot-vlan20 out-interface=ether1-WAN action=drop] disabled=yes; '
+            '/ip dns static set [find comment~"UJIAN-PROBE"] disabled=yes; '
+            '/ip dns cache flush; '
+            '/ip hotspot set [find name="hs-smknuda"] disabled=no'
+        )
+    else:
+        raise ValueError(f"Mode MikroTik tidak dikenal: {mode}")
+    return get_mikrotik_vlan20_state()
+
+
 def cmd_mode(args):
     with acquire_netctl_lock():
         mode = args.preset.lower()
         eps = resolve_targets(args.targets)
+        is_all = (not args.targets) or any(t.lower() == "all" for t in args.targets)
+        toggle_mk = (is_all or args.mikrotik) and (not args.no_mikrotik)
         results = []
+
+        if not args.json:
+            mk_now = get_mikrotik_vlan20_state()
+            print(
+                f"[*] MikroTik VLAN 20 saat ini: Hotspot={'ON' if mk_now['hotspot_enabled'] else 'OFF'} | "
+                f"Blokir Internet={'ON' if mk_now['internet_blocked'] else 'OFF'} | "
+                f"Toggle MikroTik={'YA' if toggle_mk else 'TIDAK (target parsial; tambah --mikrotik jika ingin ikut)'}"
+            )
+
         for ep in eps:
             info = inspect_router(ep, check_wan=False)
             if not info.get("reachable"):
@@ -652,10 +722,35 @@ def cmd_mode(args):
                 if not args.json:
                     print(f"[-] {ep['id']} ({ep['ip']}) OFFLINE, dilewati.")
                 continue
+
+            ujian_ssid = ep.get("ujian_ssid") or f"CBT_{ep.get('expected_ssid1', [ep['id']])[0]}"
+            ujian_pass = ep.get("ujian_password") or "open"
+            hs_24, hs_5 = ep.get("expected_ssid2", ["smknuda@net", "smknuda@net_5G"])
+
             if not args.json:
-                print(f"[*] Target {ep['id']} ({ep['ip']}:{info['port']}) -> Mode '{mode.upper()}'")
+                if mode == "ujian":
+                    print(
+                        f"[*] Target {ep['id']} ({ep['ip']}:{info['port']}) -> Mode 'UJIAN' (Bridge VLAN 20) | "
+                        f"SSID2 2.4G/5G='{ujian_ssid}' (WPA2) | SSID1=OFF | DHCP Lokal=OFF"
+                    )
+                else:
+                    print(
+                        f"[*] Target {ep['id']} ({ep['ip']}:{info['port']}) -> Mode 'HARIAN' (Hotspot VLAN 20) | "
+                        f"SSID2='{hs_24}' / '{hs_5}' (OPEN) | SSID1=OFF | DHCP Lokal=OFF"
+                    )
             if not args.apply:
-                results.append({"id": ep["id"], "ip": ep["ip"], "port": info["port"], "status": "dry_run", "target_mode": mode})
+                results.append(
+                    {
+                        "id": ep["id"],
+                        "ip": ep["ip"],
+                        "port": info["port"],
+                        "status": "dry_run",
+                        "target_mode": mode,
+                        "target_ssid2_24": ujian_ssid if mode == "ujian" else hs_24,
+                        "target_ssid2_5": ujian_ssid if mode == "ujian" else hs_5,
+                        "target_security": "WPA2-PSK" if (mode == "ujian" and ujian_pass != "open") else "OPEN",
+                    }
+                )
                 if not args.json:
                     print("    (Dry-Run) Tambahkan --apply untuk menerapkan perubahan mode.")
                 continue
@@ -664,46 +759,92 @@ def cmd_mode(args):
             c.login()
             try:
                 if mode == "harian":
-                    set_wlan_ssid_preserve_state(c, "2.4G", 2, enable=True)
-                    set_wlan_ssid_preserve_state(c, "5G", 2, enable=True)
                     set_wlan_ssid_preserve_state(c, "2.4G", 1, enable=False)
                     set_wlan_ssid_preserve_state(c, "5G", 1, enable=False)
+                    set_wlan_ssid_preserve_state(c, "2.4G", 2, ssid=hs_24, enable=True)
+                    set_wlan_ssid_preserve_state(c, "5G", 2, ssid=hs_5, enable=True)
+                    set_wlan_security(c, "2.4G", 2, "open")
+                    set_wlan_security(c, "5G", 2, "open")
+                    time.sleep(2.5)
                     if ep["id"] != "LAB-KOMPUTER":
                         set_local_dhcp_server(c, enable=False)
                     if not args.json:
-                        print(f"    + {ep['id']}: SSID2 (Hotspot) ON | SSID1 (Ujian) OFF")
+                        print(f"    + {ep['id']}: SSID2='{hs_24}'/'{hs_5}' (OPEN, ON) | SSID1=OFF | DHCP Lokal=OFF")
                 elif mode == "ujian":
-                    set_wlan_ssid_preserve_state(c, "2.4G", 1, enable=True)
-                    set_wlan_ssid_preserve_state(c, "5G", 1, enable=True)
-                    set_local_dhcp_server(c, enable=True)
-                    hs_enable = True if args.keep_hotspot else False
-                    set_wlan_ssid_preserve_state(c, "2.4G", 2, enable=hs_enable)
-                    set_wlan_ssid_preserve_state(c, "5G", 2, enable=hs_enable)
+                    set_wlan_ssid_preserve_state(c, "2.4G", 1, enable=False)
+                    set_wlan_ssid_preserve_state(c, "5G", 1, enable=False)
+                    set_wlan_ssid_preserve_state(c, "2.4G", 2, ssid=ujian_ssid, enable=True)
+                    set_wlan_ssid_preserve_state(c, "5G", 2, ssid=ujian_ssid, enable=True)
+                    set_wlan_security(c, "2.4G", 2, ujian_pass)
+                    set_wlan_security(c, "5G", 2, ujian_pass)
+                    time.sleep(2.5)
+                    if ep["id"] != "LAB-KOMPUTER":
+                        set_local_dhcp_server(c, enable=False)
                     if not args.json:
-                        print(f"    + {ep['id']}: SSID1 (Ujian) ON + DHCP Lokal ON | SSID2 (Hotspot) {'ON' if hs_enable else 'OFF'}")
+                        print(f"    + {ep['id']}: SSID2 2.4G/5G='{ujian_ssid}' (WPA2, ON) | SSID1=OFF | DHCP Lokal=OFF")
+                if not args.no_reboot:
+                    reboot_ggc_router(c)
+                    if not args.json:
+                        print(f"    + {ep['id']}: Perintah REBOOT dikirim (agar modul Wi-Fi/WPA2 fresh).")
+                else:
+                    time.sleep(2.0)
             finally:
-                c.logout()
+                try:
+                    c.logout()
+                except Exception:
+                    pass
 
-            after = inspect_router(ep, check_wan=False)
-            results.append(
-                {
-                    "id": ep["id"],
-                    "ip": ep["ip"],
-                    "port": info["port"],
-                    "status": "applied",
-                    "mode": mode,
-                    "ssid1_enable": after.get("ssid1_24", {}).get("enable"),
-                    "ssid2_enable": after.get("ssid2_24", {}).get("enable"),
-                }
-            )
-            if not args.json:
-                print(
-                    f"    [Verifikasi Baca-Ulang] {ep['id']}: SSID1={'ON' if after.get('ssid1_24', {}).get('enable')=='1' else 'OFF'} | "
-                    f"SSID2={'ON' if after.get('ssid2_24', {}).get('enable')=='1' else 'OFF'}"
+            if args.no_reboot:
+                after = inspect_router(ep, check_wan=False)
+                results.append(
+                    {
+                        "id": ep["id"],
+                        "ip": ep["ip"],
+                        "port": info["port"],
+                        "status": "applied",
+                        "mode": mode,
+                        "ssid1_enable": after.get("ssid1_24", {}).get("enable"),
+                        "ssid2_24": after.get("ssid2_24", {}),
+                        "ssid2_5": after.get("ssid2_5", {}),
+                    }
+                )
+                if not args.json:
+                    s2_24 = after.get("ssid2_24", {})
+                    s2_5 = after.get("ssid2_5", {})
+                    print(
+                        f"    [Verifikasi Baca-Ulang] {ep['id']}: SSID1={'ON' if after.get('ssid1_24', {}).get('enable')=='1' else 'OFF'} | "
+                        f"SSID2 2.4G='{s2_24.get('ssid')}' ({'ON' if s2_24.get('enable')=='1' else 'OFF'}) | "
+                        f"5G='{s2_5.get('ssid')}' ({'ON' if s2_5.get('enable')=='1' else 'OFF'})"
+                    )
+            else:
+                results.append(
+                    {
+                        "id": ep["id"],
+                        "ip": ep["ip"],
+                        "port": info["port"],
+                        "status": "applied_rebooting",
+                        "mode": mode,
+                    }
                 )
 
+        mk_result = None
+        if toggle_mk:
+            if args.apply:
+                mk_result = set_mikrotik_vlan20_mode(mode)
+                if not args.json:
+                    print(
+                        f"[+] MikroTik RB750Gr3 -> Mode '{mode.upper()}': "
+                        f"Hotspot={'ON' if mk_result['hotspot_enabled'] else 'OFF'} | "
+                        f"Blokir Internet VLAN 20={'ON' if mk_result['internet_blocked'] else 'OFF'}"
+                    )
+            elif not args.json:
+                if mode == "ujian":
+                    print("[*] (Dry-Run) MikroTik RB750Gr3: akan mematikan Hotspot (hs-smknuda) & mengaktifkan Blokir Internet VLAN 20.")
+                else:
+                    print("[*] (Dry-Run) MikroTik RB750Gr3: akan mematikan Blokir Internet VLAN 20 & mengaktifkan Hotspot (hs-smknuda).")
+
         if args.json:
-            print(json.dumps(results, indent=2))
+            print(json.dumps({"mode": mode, "mikrotik": mk_result, "routers": results}, indent=2))
 
 
 def resolve_ssid_password(args) -> str:
@@ -964,10 +1105,13 @@ def main():
     p_sync.add_argument("--apply", action="store_true", help="Eksekusi perubahan (tanpa ini hanya dry-run)")
     p_sync.add_argument("--json", action="store_true")
 
-    p_mode = sub.add_parser("mode", help="Ubah mode operasi ruangan: harian (Hotspot) atau ujian (Fokus Ujian)")
+    p_mode = sub.add_parser("mode", help="Ubah mode operasi ruangan: harian (Hotspot VLAN 20) atau ujian (Bridge VLAN 20 CBT)")
     p_mode.add_argument("preset", choices=["harian", "ujian"])
     p_mode.add_argument("targets", nargs="*", help="Daftar ID router atau 'all'")
-    p_mode.add_argument("--keep-hotspot", action="store_true", help="Tetap nyalakan SSID2 Hotspot saat mode ujian")
+    p_mode.add_argument("--mikrotik", action="store_true", help="Ikut toggle Hotspot Server & Firewall VLAN 20 di RB750Gr3 (otomatis aktif jika target 'all')")
+    p_mode.add_argument("--no-mikrotik", action="store_true", help="Jangan sentuh Hotspot Server / Firewall MikroTik saat ubah mode")
+    p_mode.add_argument("--no-reboot", action="store_true", help="Jangan reboot router setelah ubah mode/SSID")
+    p_mode.add_argument("--keep-hotspot", action="store_true", help="(Legacy) Tidak digunakan pada mode Bridge VLAN 20")
     p_mode.add_argument("--apply", action="store_true")
     p_mode.add_argument("--json", action="store_true")
 

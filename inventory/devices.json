@@ -11,7 +11,9 @@
       "ip": "192.168.1.1",
       "subnet": "192.168.1.0/24",
       "role": "Gateway Internet ISP (~270M DL / ~135M UL)",
-      "ports": {"http": 80}
+      "ports": {
+        "http": 80
+      }
     },
     {
       "id": "RB750GR3",
@@ -19,7 +21,11 @@
       "ip": "10.10.10.1",
       "subnet": "10.10.10.0/23",
       "role": "Core Router, PPPoE Server, DHCP, DNS, Hotspot VLAN 20, QoS fq-codel",
-      "ports": {"ssh": 22, "winbox": 8291, "http": 80},
+      "ports": {
+        "ssh": 22,
+        "winbox": 8291,
+        "http": 80
+      },
       "interfaces": {
         "ether1-WAN": "192.168.1.2/24 (Menuju Modem ISP 192.168.1.1)",
         "ether2-PPPOE": "10.10.10.1/23 (Distribusi CRS309, TP-Link, OLT, Server + vlan20-hotspot)",
@@ -35,7 +41,10 @@
       "ip": "10.10.10.2",
       "subnet": "10.10.10.0/23",
       "role": "Core Switch Fiber SFP+ L2 Hardware Offload (Hardened)",
-      "ports": {"ssh": 22, "winbox": 8291}
+      "ports": {
+        "ssh": 22,
+        "winbox": 8291
+      }
     },
     {
       "id": "TPLINK-SG3210",
@@ -43,7 +52,11 @@
       "ip": "10.10.10.3",
       "subnet": "10.10.10.0/23",
       "role": "Managed Switch Rak Server (VLAN 1 Untagged + VLAN 20 Tagged di Gi1/0/1, Gi1/0/2, Gi1/0/4)",
-      "ports": {"ssh": 22, "telnet": 23, "http": 80}
+      "ports": {
+        "ssh": 22,
+        "telnet": 23,
+        "http": 80
+      }
     },
     {
       "id": "OLT-HIOSO",
@@ -51,7 +64,9 @@
       "ip": "10.10.10.4",
       "subnet": "10.10.10.0/23",
       "role": "OLT EPON 2 Port (PON 0/1/2 Produksi Sekolah, PON 0/1/1 Praktik Lab TKJ)",
-      "ports": {"http": 80}
+      "ports": {
+        "http": 80
+      }
     },
     {
       "id": "CPE220",
@@ -59,7 +74,10 @@
       "ip": "10.10.10.5",
       "subnet": "10.10.10.0/23",
       "role": "Access Point Ruang Server (Bridge br0, di belakang Gi1/0/6)",
-      "ports": {"http": 80, "ssh": 22},
+      "ports": {
+        "http": 80,
+        "ssh": 22
+      },
       "ssid": "NU_DARUSSALAM",
       "channel": 1,
       "vlan": 1,
@@ -79,7 +97,10 @@
       "name": "Server Lab/Backup & Tailscale Gateway (smknuda2)",
       "ip": "10.10.11.74",
       "secondary_ip": "10.10.10.10",
-      "cbt_domains": ["siakanuda.com", "www.siakanuda.com"],
+      "cbt_domains": [
+        "siakanuda.com",
+        "www.siakanuda.com"
+      ],
       "mac": "14:DA:E9:5C:F4:1A",
       "role": "Server Docker Debian 13, ZYACBT (10.10.10.10:80), Gitea, Muse AI, Operasi Jaringan (ADMIN_TRUSTED)"
     },
@@ -97,8 +118,14 @@
       "ip": "10.10.10.101",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_1", "RUANG_1_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_1",
+        "RUANG_1_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "6",
       "target_ch5": "149",
       "mac_wan_observed": "F8:6C:E1:8F:A9:E0",
@@ -106,7 +133,9 @@
       "olt_port": "0/1/2:2",
       "web_port_observed": 80,
       "target_web_port": 80,
-      "status_note": "Aktif (Up, SSID1=RUANG_1/5G, SSID2=smknuda@net/5G, Ch 6/149, port :80)"
+      "status_note": "Aktif (Up, SSID1=RUANG_1/5G, SSID2=smknuda@net/5G, Ch 6/149, port :80)",
+      "ujian_ssid": "CBT_RUANG_1",
+      "ujian_password": "smknuda1"
     },
     {
       "id": "GGC-02",
@@ -114,15 +143,23 @@
       "ip": "10.10.10.102",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_2", "RUANG_2_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_2",
+        "RUANG_2_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "1",
       "target_ch5": "36",
       "mac_wan_observed": "F8:6C:E1:70:C7:A2",
       "mac_pon_observed": "f8:6c:e1:70:c7:aa",
       "olt_port": "0/1/2:3",
       "web_port_observed": 8080,
-      "status_note": "Aktif (Up)"
+      "status_note": "Aktif (Up)",
+      "ujian_ssid": "CBT_RUANG_2",
+      "ujian_password": "smknuda2"
     },
     {
       "id": "GGC-03",
@@ -130,15 +167,23 @@
       "ip": "10.10.10.103",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_3", "RUANG_3_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_3",
+        "RUANG_3_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "11",
       "target_ch5": "44",
       "mac_wan_observed": "F8:6C:E1:7B:DF:2F",
       "mac_pon_observed": "f8:6c:e1:7b:df:36",
       "olt_port": "0/1/2:4",
       "web_port_observed": 8080,
-      "status_note": "Aktif (Up, VLAN 20 Hotspot terkonfigurasi)"
+      "status_note": "Aktif (Up, VLAN 20 Hotspot terkonfigurasi)",
+      "ujian_ssid": "CBT_RUANG_3",
+      "ujian_password": "smknuda3"
     },
     {
       "id": "GGC-04",
@@ -146,15 +191,23 @@
       "ip": "10.10.10.104",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_4", "RUANG_4_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_4",
+        "RUANG_4_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "6",
       "target_ch5": "149",
       "mac_wan_observed": "F8:6C:E1:6B:C4:B5",
       "mac_pon_observed": "f8:6c:e1:6b:c4:bc",
       "olt_port": "0/1/2:6",
       "web_port_observed": 8080,
-      "status_note": "Aktif (Up, VLAN 20 Hotspot terkonfigurasi)"
+      "status_note": "Aktif (Up, VLAN 20 Hotspot terkonfigurasi)",
+      "ujian_ssid": "CBT_RUANG_4",
+      "ujian_password": "smknuda4"
     },
     {
       "id": "GGC-05",
@@ -162,15 +215,23 @@
       "ip": "10.10.10.105",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_5", "RUANG_5_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_5",
+        "RUANG_5_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "11",
       "target_ch5": "36",
       "mac_wan_observed": "F8:6C:E1:80:A9:50",
       "mac_pon_observed": "f8:6c:e1:80:a9:57",
       "olt_port": "0/1/2:5",
       "web_port_observed": 8080,
-      "status_note": "Aktif (Up, SSID1=RUANG_5/5G, SSID2=smknuda@net/5G, Ch 11/36)"
+      "status_note": "Aktif (Up, SSID1=RUANG_5/5G, SSID2=smknuda@net/5G, Ch 11/36)",
+      "ujian_ssid": "CBT_RUANG_5",
+      "ujian_password": "smknuda5"
     },
     {
       "id": "GGC-06",
@@ -178,15 +239,23 @@
       "ip": "10.10.10.106",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_6", "RUANG_6_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_6",
+        "RUANG_6_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "6",
       "target_ch5": "157",
       "mac_wan_observed": "F8:6C:E1:70:D0:37",
       "mac_pon_observed": "f8:6c:e1:70:d0:3e",
       "olt_port": "0/1/2:1",
       "web_port_observed": 8080,
-      "status_note": "Aktif (Up, VLAN 20 Hotspot terkonfigurasi)"
+      "status_note": "Aktif (Up, VLAN 20 Hotspot terkonfigurasi)",
+      "ujian_ssid": "CBT_RUANG_6",
+      "ujian_password": "smknuda6"
     },
     {
       "id": "GGC-07",
@@ -194,8 +263,14 @@
       "ip": "10.10.10.107",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_7", "RUANG_7_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_7",
+        "RUANG_7_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "1",
       "target_ch5": "44",
       "mac_wan_observed": "F8:6C:E1:82:BB:B9",
@@ -203,7 +278,9 @@
       "olt_port": "0/1/2:9",
       "web_port_observed": 80,
       "target_web_port": 80,
-      "status_note": "Aktif (Up, SSID1=RUANG_7/5G, SSID2=smknuda@net/5G, Ch 1/44, port :80)"
+      "status_note": "Aktif (Up, SSID1=RUANG_7/5G, SSID2=smknuda@net/5G, Ch 1/44, port :80)",
+      "ujian_ssid": "CBT_RUANG_7",
+      "ujian_password": "smknuda7"
     },
     {
       "id": "GGC-08",
@@ -211,8 +288,14 @@
       "ip": "10.10.10.108",
       "type": "ggclink",
       "profile": "SMK_50",
-      "expected_ssid1": ["RUANG_8", "RUANG_8_5G"],
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid1": [
+        "RUANG_8",
+        "RUANG_8_5G"
+      ],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "target_ch24": "6",
       "target_ch5": "157",
       "mac_wan_observed": "F8:6C:E1:77:3B:47",
@@ -220,7 +303,9 @@
       "olt_port": "0/1/2:10",
       "web_port_observed": 80,
       "target_web_port": 80,
-      "status_note": "Aktif (Up, SSID1=RUANG_8/5G, SSID2=smknuda@net/5G, Ch 6/157, port :80)"
+      "status_note": "Aktif (Up, SSID1=RUANG_8/5G, SSID2=smknuda@net/5G, Ch 6/157, port :80)",
+      "ujian_ssid": "CBT_RUANG_8",
+      "ujian_password": "smknuda8"
     },
     {
       "id": "HUAWEI-01",
@@ -242,7 +327,9 @@
       "type": "huawei",
       "model": "Huawei HG8245 (HW 343.E, SW V3R016C10S150, 2.4 GHz)",
       "profile": "SMK_100",
-      "expected_ssid1": ["Lab. Fiber Optik"],
+      "expected_ssid1": [
+        "Lab. Fiber Optik"
+      ],
       "target_ch24": "6",
       "mac_wan_observed": "E4:2D:7B:4C:70:60",
       "mac_pon_observed": "e4:2d:7b:4c:70:5f",
@@ -261,19 +348,26 @@
     },
     {
       "id": "PW-01",
-      "room": "XP80DB PW-01",
+      "room": "Ruang 9",
       "ip": "10.10.10.109",
       "type": "xp80db",
       "model": "XP80DB XPON ONT (HW V9.0, SW V9.0.10)",
       "serial": "001146-RTEGC713D312",
       "profile": "SMK_50",
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "mac_wan_observed": "00:11:46:B4:F4:69",
       "mac_pon_observed": "00:11:46:b4:f4:68",
       "olt_port": "0/1/2:11",
       "olt_port_stale": "0/1/1:1",
       "web_port_observed": 80,
-      "status_note": "PPPoE aktif 10.10.10.109; catatan OLT ada entri stale/down di 0/1/1:1 selain 0/1/2:11 Up"
+      "status_note": "Ruang 9 (XP80DB); PPPoE aktif 10.10.10.109; WAN2 VLAN 20 Bridge aktif; OLT 0/1/2:11 Up (-17.88 dBm); catatan OLT ada entri stale/down di 0/1/1:1",
+      "ujian_ssid": "CBT_RUANG_9",
+      "ujian_password": "smknuda9",
+      "target_ch24": "11",
+      "target_ch5": "36"
     },
     {
       "id": "PW-02",
@@ -282,7 +376,10 @@
       "type": "xp80db",
       "model": "XP80DB XPON ONT (HW V9.0, SW V9.0.10)",
       "profile": "SMK_50",
-      "expected_ssid2": ["smknuda@net", "smknuda@net_5G"],
+      "expected_ssid2": [
+        "smknuda@net",
+        "smknuda@net_5G"
+      ],
       "mac_wan_observed": "00:11:46:B7:45:59",
       "mac_pon_observed": "00:11:46:b7:45:58",
       "olt_port": "0/1/1:2",

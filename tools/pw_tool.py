@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Helper audit & monitoring read-only untuk ONT XP80DB (PW-01 & PW-02)."""
+"""Helper audit, monitoring, & kontrol mode WLAN untuk ONT XP80DB (PW-01 & PW-02)."""
 import argparse
 import json
 import re
 import socket
 import subprocess
 import sys
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -220,6 +221,150 @@ class XP80DBClient:
             state = m.group(1)
         return {"pon_state": state}
 
+    def _parse_config_form(self, html: str) -> dict[str, str]:
+        m = re.search(r"<FORM name=ConfigForm.*?<\/FORM>", html, re.S | re.I)
+        form_html = m.group(0) if m else html
+        fields: dict[str, str] = {}
+        for tag in re.findall(r"<input\b[^>]*>", form_html, re.I):
+            m_name = re.search(r'name=["\']?([A-Za-z0-9_]+)["\']?', tag, re.I)
+            if not m_name:
+                continue
+            name = m_name.group(1)
+            m_type = re.search(r'type=["\']?([A-Za-z0-9_]+)["\']?', tag, re.I)
+            itype = (m_type.group(1) if m_type else "text").lower()
+            if itype in ("button", "submit", "reset"):
+                continue
+            if itype in ("checkbox", "radio") and not re.search(r"\bchecked\b", tag, re.I):
+                continue
+            m_val = re.search(r'value=["\']([^"\']*)["\']', tag, re.I)
+            if not m_val:
+                m_val = re.search(r'value=([^\s>]+)', tag, re.I)
+            fields[name] = m_val.group(1) if m_val else ""
+        return fields
+
+    def set_wlan_slot(
+        self,
+        band: str,
+        slot_idx: int,
+        ssid: str = None,
+        enable: bool = None,
+        password: str = None,
+        channel: str = None,
+    ) -> dict:
+        """
+        Ubah SSID / status / security / channel pada XP80DB.
+        band: '2.4G' (/cgi-bin/net-wlan.asp) atau '5G' (/cgi-bin/net-wlan11ac.asp)
+        slot_idx: 0 (SSID1/SSID5 PPPoE) atau 1 (SSID2/SSID6 Bridge VLAN 20)
+        """
+        path = "/cgi-bin/net-wlan.asp" if band == "2.4G" else "/cgi-bin/net-wlan11ac.asp"
+        html = self.get_page(path)
+
+        # Pindah ke slot target dulu (selChangedSSID) agar form terisi nilai slot tsb
+        switch_payload = urllib.parse.urlencode(
+            {
+                "wlSsidIdx": str(slot_idx),
+                "SSID_Flag": "1",
+                "Save_Flag": "0",
+            }
+        ).encode("utf-8")
+        html = self._request("POST", path, body=switch_payload)
+
+        m_wlan = re.search(r"var Wlan = new Array\(new stWlan\((.*?)\),null\);", html, re.S)
+        active = _split_js_args(m_wlan.group(1)) if m_wlan else []
+
+        cur_en = (active[1] == "1") if len(active) > 1 else True
+        cur_ssid = active[2] if len(active) > 2 else ""
+        cur_ch = active[4] if len(active) > 4 else "0"
+        cur_hide = active[5] if len(active) > 5 else "0"
+        cur_sec = active[8] if len(active) > 8 else "None"
+        cur_psk = active[11] if len(active) > 11 else ""
+
+        payload = self._parse_config_form(html)
+        if band == "2.4G":
+            payload["SMTWeb"] = "V_wlan_1"
+            payload["TMS_init"] = "V_wlan_1"
+            payload["hwlgMode"] = "9"  # b,g,n
+            payload["wlgMode"] = "b,g,n"
+            payload["wlTxPwr"] = "1"
+            payload["wlRate"] = "Auto"
+            payload["bwControl"] = "0"  # 20 MHz
+            payload["giControl"] = "1"
+            payload["wlMcs"] = "33"
+            payload["bssCoex"] = "0"
+            payload["wlAssociateNum"] = payload.get("wlAssociateNum") or "32"
+        else:
+            payload["hwlgMode"] = "14"  # ac,a,n
+            payload["wlgMode"] = "ac,a,n"
+            payload["wlTxPwr"] = "1"
+            payload["pwlTxPwr"] = "1"
+            payload["wlRate"] = "Auto"
+            payload["bwControl"] = "1"  # 20/40 MHz
+            payload["VhtbwControl"] = "0"
+            payload["giControl"] = "1"
+            payload["wlMcs"] = "33"
+            payload["bssCoex"] = "0"
+
+        payload["wlSsidIdx"] = str(slot_idx)
+        payload["SSID_Flag"] = "0"
+        payload["Save_Flag"] = "1"
+        payload["hwlEnbl"] = "1"
+        payload["wlEnbl"] = "1"
+
+        target_en = cur_en if enable is None else enable
+        payload["henableSsid"] = "1" if target_en else "0"
+        if target_en:
+            payload["enableSsid"] = "1"
+        else:
+            payload.pop("enableSsid", None)
+
+        payload["wlSsid"] = cur_ssid if ssid is None else ssid
+        payload["wlChannel"] = str(channel) if channel is not None else cur_ch
+        payload["hwlHide"] = "1" if cur_hide == "1" else "0"
+        if cur_hide != "1":
+            payload.pop("wlHide", None)
+
+        if password is not None:
+            if not password or password.lower() == "open":
+                payload["wlSecurMode"] = "None"
+                payload["hwlAuthMode"] = "OPEN"
+            else:
+                payload["wlSecurMode"] = "11i"
+                payload["hwlAuthMode"] = "WPA2PSK"
+                payload["wlWpa"] = "AES"
+                payload["wlWpaPsk"] = password
+                payload["wlWpaGtkRekey"] = "3600"
+        else:
+            payload["wlSecurMode"] = cur_sec
+            auth_map = {"None": "OPEN", "WPA": "WPAPSK", "11i": "WPA2PSK", "WPAand11i": "WPAPSKWPA2PSK"}
+            payload["hwlAuthMode"] = auth_map.get(cur_sec, "OPEN")
+            if cur_psk:
+                payload["wlWpaPsk"] = cur_psk
+
+        encoded = urllib.parse.urlencode(payload).encode("utf-8")
+        self._request("POST", path, body=encoded)
+        return {
+            "band": band,
+            "slot_idx": slot_idx,
+            "ssid": payload["wlSsid"],
+            "enable": target_en,
+            "channel": payload["wlChannel"],
+            "auth": payload["hwlAuthMode"],
+        }
+
+    def reboot(self):
+        """Kirim perintah reboot bersih ke XP80DB (/cgi-bin/mag-reset.asp)."""
+        payload = urllib.parse.urlencode(
+            {
+                "SMT": "V_reboot",
+                "rebootflag": "1",
+                "restoreFlag": "1",
+            }
+        ).encode("ascii")
+        try:
+            self._request("POST", "/cgi-bin/mag-reset.asp", body=payload)
+        except OSError:
+            pass
+
 
 def run_mikrotik_ssh(cmd_str: str, timeout: int = 10) -> str:
     host = get_env("MIKROTIK_HOST", "10.10.10.1")
@@ -400,8 +545,106 @@ def print_report(results: list[dict], olt_sys: dict, olt_onus: list[dict]):
         print("-" * 108)
 
 
+def cmd_mode(args):
+    mode = args.preset.lower()
+    targets = resolve_pw_targets(args.targets)
+    results = []
+    for ep in targets:
+        ip = ep.get("ip")
+        port = int(ep.get("web_port_observed") or 80)
+        ujian_ssid = ep.get("ujian_ssid") or f"CBT_{ep['id']}"
+        ujian_pass = ep.get("ujian_password") or "open"
+        hs_24, hs_5 = ep.get("expected_ssid2", ["smknuda@net", "smknuda@net_5G"])
+        ch24 = ep.get("target_ch24")
+        ch5 = ep.get("target_ch5")
+
+        if not check_tcp(ip, port):
+            results.append({"id": ep["id"], "ip": ip, "status": "offline"})
+            if not args.json:
+                print(f"[-] {ep['id']} ({ip}:{port}) OFFLINE, dilewati.")
+            continue
+
+        if not args.json:
+            if mode == "ujian":
+                print(
+                    f"[*] Target {ep['id']} ({ip}:{port}) -> Mode 'UJIAN' (Bridge VLAN 20) | "
+                    f"SSID2/6='{ujian_ssid}' (WPA2) | SSID1/5=OFF | Ch={ch24 or '-'}/{ch5 or '-'}"
+                )
+            else:
+                print(
+                    f"[*] Target {ep['id']} ({ip}:{port}) -> Mode 'HARIAN' (Hotspot VLAN 20) | "
+                    f"SSID2/6='{hs_24}'/'{hs_5}' (OPEN) | SSID1/5=OFF | Ch={ch24 or '-'}/{ch5 or '-'}"
+                )
+
+        if not args.apply:
+            results.append(
+                {
+                    "id": ep["id"],
+                    "ip": ip,
+                    "status": "dry_run",
+                    "target_mode": mode,
+                    "target_ssid2_24": ujian_ssid if mode == "ujian" else hs_24,
+                    "target_ssid2_5": ujian_ssid if mode == "ujian" else hs_5,
+                    "target_ch24": ch24,
+                    "target_ch5": ch5,
+                }
+            )
+            if not args.json:
+                print("    (Dry-Run) Tambahkan --apply untuk menerapkan perubahan mode.")
+            continue
+
+        client = XP80DBClient(ip, port=port)
+        client.login()
+        try:
+            # Slot 0 (SSID1/SSID5 PPPoE) selalu OFF
+            r1_24 = client.set_wlan_slot("2.4G", 0, enable=False)
+            r1_5 = client.set_wlan_slot("5G", 0, enable=False)
+            if mode == "ujian":
+                r2_24 = client.set_wlan_slot("2.4G", 1, ssid=ujian_ssid, enable=True, password=ujian_pass, channel=ch24)
+                r2_5 = client.set_wlan_slot("5G", 1, ssid=ujian_ssid, enable=True, password=ujian_pass, channel=ch5)
+            else:
+                r2_24 = client.set_wlan_slot("2.4G", 1, ssid=hs_24, enable=True, password="open", channel=ch24)
+                r2_5 = client.set_wlan_slot("5G", 1, ssid=hs_5, enable=True, password="open", channel=ch5)
+            if not args.no_reboot:
+                time.sleep(1.5)
+                client.reboot()
+                after = None
+                if not args.json:
+                    print(f"    + {ep['id']}: Perintah REBOOT dikirim (agar modul Wi-Fi/WPA2 fresh).")
+            else:
+                time.sleep(2.5)
+                after = client.get_wlan_summary()
+        finally:
+            try:
+                client.logout()
+            except Exception:
+                pass
+
+        results.append(
+            {
+                "id": ep["id"],
+                "ip": ip,
+                "status": "applied_rebooting" if not args.no_reboot else "applied",
+                "mode": mode,
+                "applied": {"slot0_24": r1_24, "slot0_5": r1_5, "slot1_24": r2_24, "slot1_5": r2_5},
+                "after_wlan": after,
+            }
+        )
+        if not args.json and after is not None:
+            b24 = after["2.4G"]
+            b5 = after["5G"]
+            print(
+                f"    [Verifikasi Baca-Ulang] {ep['id']}: "
+                f"2.4G Ch={b24['channel']} SSID2='{b24['ssids'].get('SSID2', '-')}' | "
+                f"5G Ch={b5['channel']} SSID6='{b5['ssids'].get('SSID6', '-')}'"
+            )
+
+    if args.json:
+        print(json.dumps(results, indent=2))
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Monitoring & audit read-only XP80DB (PW-01 & PW-02)")
+    parser = argparse.ArgumentParser(description="Monitoring, audit, & kontrol mode XP80DB (PW-01 & PW-02)")
     sub = parser.add_subparsers(dest="cmd")
 
     for name in ("status", "audit"):
@@ -409,11 +652,22 @@ def main():
         p.add_argument("targets", nargs="*", default=["all"], help="Target ID (PW-01, PW-02, atau all)")
         p.add_argument("--json", action="store_true", help="Keluaran format JSON")
 
+    p_mode = sub.add_parser("mode", help="Ubah mode operasi XP80DB: harian (Hotspot VLAN 20) atau ujian (Bridge VLAN 20 CBT)")
+    p_mode.add_argument("preset", choices=["harian", "ujian"])
+    p_mode.add_argument("targets", nargs="*", default=["PW-01"], help="Target ID (default: PW-01)")
+    p_mode.add_argument("--no-reboot", action="store_true", help="Jangan reboot XP80DB setelah ubah mode/SSID")
+    p_mode.add_argument("--apply", action="store_true", help="Eksekusi perubahan (tanpa ini hanya dry-run)")
+    p_mode.add_argument("--json", action="store_true", help="Keluaran format JSON")
+
     args = parser.parse_args()
     if not args.cmd:
         args.cmd = "status"
         args.targets = ["all"]
         args.json = False
+
+    if args.cmd == "mode":
+        cmd_mode(args)
+        return
 
     targets = resolve_pw_targets(args.targets)
 
