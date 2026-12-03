@@ -1,7 +1,7 @@
 # BRIEF PENGENALAN & SOP OPERASIONAL JARINGAN SMK NU DARUSSALAM (UNTUK MEMORI MUS)
 
 **Pemilik & Mandor Utama:** Bangun Setyawan (panggil: **Beng**)  
-**Tanggal Baseline:** 02 Desember 2026  
+**Tanggal Baseline:** 03 Desember 2026  
 **Lokasi Kerja Eksekusi:** PC `nomena` (`/home/nomena/projects/mikrotik-smk/`) & Server `smknuda2` (`10.10.11.74` / `10.10.10.10` / Tailscale `100.98.131.115`, folder `/home/smknuda2/mikrotik-smk/`)
 
 ---
@@ -46,16 +46,18 @@ Di dalam `/home/smknuda2/mikrotik-smk/` sudah terpasang lengkap:
 4. **OLT EPON `HIOSO HA7302CST` (`10.10.10.4`):**
    - Melayani seluruh ONU produksi sekolah (**12/12 ONU Online** per 02 Des 2026: `GGC-01` s/d `GGC-08`, `PW-01`, `HUAWEI-01`, `HUAWEI-02`, `BDCOM-01`). Dicek via `tools/olt_telemetry.py`.
 
-5. **Armada Endpoint Ruangan (`inventory/devices.json` — Baseline Ujian ASAS Ganjil 2026/2027):**
+5. **Armada Endpoint Ruangan (`inventory/devices.json` — Baseline Ujian ASAS Ganjil 2026/2027, Update 03 Des 2026):**
    - **`GGC-01` s/d `GGC-08`** (`10.10.10.101` – `10.10.10.108`, Ruang 1–8, tipe `ggclink` ZTE OEM, semua **Online**):
-     - **Mode Harian:** Slot 2 (`Bridge VLAN 20`) = `smknuda@net` & `smknuda@net_5G` (OPEN, Captive Portal `hs-smknuda`), Slot 1 OFF, DHCP lokal OFF.
-     - **Mode Ujian (AKTIF per 02 Des 2026):** Slot 2 (`Bridge VLAN 20`) = `CBT_RUANG_1`..`CBT_RUANG_8` (2.4G & 5G nama kembar, WPA2 `smknuda1`..`smknuda8`), internet diblokir via Rule #13 (`br-hotspot-vlan20`). Khusus **`GGC-01`, `GGC-03`, `GGC-05`, `GGC-07`, `GGC-08`**, Slot 1 `2.4G` (`WAN 1 PPPoE`) diaktifkan untuk **Wi-Fi Pengawas** (`SSID: Pengawas`, WPA2 `gurukuat`, `5G` Slot 1 tetap OFF, DHCP lokal ONT `ServerEnable=1`, terisolasi dari Slot 2 siswa oleh `LdarRule5=2`). Router genap lainnya (`GGC-02, 04, 06`) Slot 1 tetap OFF.
+     - **Mode Harian:** Slot 2 (`Bridge VLAN 20`) = `smknuda@net` & `smknuda@net_5G` (OPEN, Captive Portal `hs-smknuda`), Slot 1 OFF, DHCP lokal OFF (`ServerEnable=0`, `LdarRule5=2`).
+     - **Mode Ujian Dual-WAN PPPoE (AKTIF per 03 Des 2026 — detail: `docs/BRIEF_UPDATE_JARINGAN_DUAL_PPPOE_UJIAN_03DES2026.md`):**
+       - **WAN1 (`GGC-01..08`, `.101`–`.108`, Internet ON):** Khusus manajemen & **Wi-Fi Pengawas** (`WLAN1` 2.4G `SSID: Pengawas`, WPA2 `gurukuat`, aktif di `GGC-01`, `GGC-03`, `GGC-05`, `GGC-07`, `GGC-08`; OFF di `GGC-02, 04, 06`).
+       - **WAN2 (`ujian1..ujian8`, `.41`–`.48`, Route PPPoE untagged, Internet BLOCKED):** Di-bind ke `SSID2+SSID6` (`CBT_RUANG_1`..`CBT_RUANG_8`, 2.4G & 5G nama kembar, WPA2 `smknuda1`..`smknuda8`, `max=32`, `vapiso=1`), DHCP lokal ON (`ServerEnable=1`, `LdarRule5=0`, `DNSServer1=10.10.10.1`).
    - **`PW-01`** (`10.10.10.109`, Ruang 9, tipe `xp80db`, **Online**):
-     - **Mode Ujian (AKTIF per 02 Des 2026):** WAN1 PPPoE (`10.10.10.109`) + DHCP lokal ON (`192.168.1.2..100`), SSID `CBT_RUANG_9` (WPA2 `smknuda9`), internet diblokir via `UJIAN_PPPOE_KELAS` (`10.10.10.11-10.10.10.109`) + Rule #14. Dikelola via `tools/pw_tool.py`.
+     - **Mode Ujian (AKTIF per 03 Des 2026):** WAN1 PPPoE (`10.10.10.109`) + DHCP lokal ON (`192.168.1.2..100`), SSID `CBT_RUANG_9` (2.4G & 5G, WPA2 `smknuda9`), internet diblokir via `UJIAN_PPPOE_KELAS` + Rule #11. Dikelola via `tools/pw_tool.py`.
    - **`HUAWEI-01`** (`10.10.10.201`, Ruang Kepsek, Wi-Fi OFF) & **`HUAWEI-02`** (`10.10.10.202`, Lab FO, SSID `Lab. Fiber Optik` — ber-internet): PPPoE `SMK_100` (**Online**, di luar blokir `UJIAN_PPPOE_KELAS`).
    - **Proteksi & Optimalisasi Ujian ZyaCBT (`10.10.10.10`):**
-     - `RB750Gr3`: Hotspot `hs-smknuda` OFF saat ujian; Rule #9 (`accept` TCP `10.10.10.10:80`), Rule `7b2` (`reject tcp-reset` TCP `10.10.10.10:443` agar Chrome/Chromebook HTTPS-Upgrade langsung fallback ke HTTP), Rule #13 (blokir internet VLAN 20), Rule #14 (blokir internet PPPoE `UJIAN_PPPOE_KELAS`: `10.10.10.11-10.10.10.100`, `.102`, `.104`, `.106`, `.109` — sehingga `.101/.103/.105/.107/.108` bebas internet untuk Wi-Fi `Pengawas`), dan 12 DNS Static `[UJIAN-PROBE]` → `10.10.10.10`.
-     - `smknuda2` (`zyacbt-web` Apache2): `/var/www/cbt-probe/` + `/etc/apache2/conf-available/cbt-connectivity-check.conf` membalas `/generate_204` & `/gen_204` (`HTTP 204`) serta `/hotspot-detect.html` (`Success`) agar HP/Chromebook tidak memunculkan peringatan "Tidak ada koneksi internet".
+     - `RB750Gr3`: `one-session-per-host=no` pada `service_pppoesmknuda`; Hotspot `hs-smknuda` OFF saat ujian; Rule #9 (`accept` TCP `10.10.10.10:80`), Rule `7b2` (`reject tcp-reset` TCP `10.10.10.10:443` khusus fallback HTTPS→HTTP CBT), Rule `10a` (`reject` DoT TCP 853), Rule `10.` (Drop VLAN 20), Rule `11.` (Drop PPPoE `UJIAN_PPPOE_KELAS`: `10.10.10.11–10.10.10.100` + `10.10.10.109`), NAT `#7/#8` Force DNS PPPoE Kelas, dan **19 DNS Static `[UJIAN-PROBE]`** → `10.10.10.10` (`ttl=1m`). Rule `10b` (QUIC 443) & `10c` (HTTPS 443 tcp-reset) **DISABLED** (memicu CPU 98% retry storm).
+     - `smknuda2` (`zyacbt-web` Apache2): `/var/www/cbt-probe/` + `/etc/apache2/conf-available/cbt-connectivity-check.conf` membalas `/generate_204`, `/gen_204` (`HTTP 204`), `/hotspot-detect.html`, `/canonical.html`, dan `/success.txt` (`HTTP 200`) agar HP/Chromebook tidak memunculkan peringatan "Tidak ada koneksi internet".
 
 ---
 
@@ -114,3 +116,4 @@ python3 tools/generate_poster_ujian.py --only 1      # Generate contoh 1 ruang s
 3. **DILARANG menghapus atau mempersempit `ADMIN_TRUSTED` & `ether5-CADANGAN` (`10.10.99.0/24`, `10.10.11.1–20`, `10.10.11.74`, `10.10.11.59`)** karena itu adalah jalur utama Tailscale dan jalur IP Statik Darurat Beng di lokasi.
 4. **Perhatikan Format Bandwidth RouterOS:** Pada Simple Queue MikroTik, urutan angka `max-limit` dan `limit-at` selalu **`UPLOAD/DOWNLOAD`** (contoh: `80M/150M` berarti Upload `80M`, Download `150M`). Jangan pernah terbalik!
 5. **Verifikasi Nyata Sebelum Klaim:** Selalu jalankan pengecekan live (`drift`, `olt_telemetry.py`, atau SSH print) sebelum dan sesudah eksekusi, dan laporkan angka apa adanya secara ringkas kepada Beng.
+6. **JANGAN Mengaktifkan `action=reject reject-with=tcp-reset` pada Traffic Outbound Massal Port 443 (`Rule 10c`):** Pada ~200 HP siswa, `tcp-reset` massal pada HTTPS outbound memicu retry storm aplikasi background (~2,28 juta paket / 4 menit) yang melonjakkan CPU `RB750Gr3` ke 98%. Gunakan `action=drop` untuk blokir internet massal (cukup `reject` pada DoT port 853 dan `7b2` khusus tujuan `10.10.10.10:443`).
