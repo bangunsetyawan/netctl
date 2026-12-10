@@ -40,6 +40,7 @@ Seluruh skrip di `tools/` sudah stabil dan mencakup semua perangkat jaringan sek
 7. **Dilarang hapus WAN utama PPPoE `GGC-01..08`** (WAN1, user `GGC-01..08`) — itu akses utama ke ONT. Yang boleh dihapus hanya WAN2 ujian (`ujian1..8`, PPPoE, bitBind `000001000100`).
 8. **Saat menambah WAN Bridge VLAN 20, hapus dulu WAN ujian (`ujian1..8`) kalau masih ada** — jangan tambah Bridge sebelum WAN ujian dihapus. Berlaku untuk operasi hotspot SMK Nuda Net (mode harian).
 9. **Standar radio GGC-Link mode harian (hotspot SMK Nuda Net):** TxPower 2.4G = 60%, 5G = 100%; Max User 2.4G = 28–30; SSID 2.4G = `smknuda@net`, 5G = `smknuda@net_5G`, keduanya OPEN. Jangan ubah standar ini tanpa perintah Beng (sync saat ini masih memaksa 2.4G = 80% — harus diperbaiki ke 60% sebelum sync dipakai lagi).
+10. **Pastikan binding SSID sesuai WAN yang dibuat:** WAN2 Bridge VLAN 20 harus `bitBind=000001000100` (hanya bit 6 & 10 = SSID2 2.4G `smknuda@net` + SSID2 5G `smknuda@net_5G`, OPEN tanpa password); WAN1 PPPoE harus sudah dilepas bit 6 & 10-nya. Verifikasi lewat `get_wan_details` sebelum & sesudah. (Terverifikasi live di GGC-01: WAN1 `111110001000`, WAN2 `000001000100`.)
 
 ---
 
