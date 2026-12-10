@@ -37,6 +37,9 @@ Seluruh skrip di `tools/` sudah stabil dan mencakup semua perangkat jaringan sek
 4. **Format bandwidth Simple Queue RouterOS selalu `UPLOAD/DOWNLOAD`** (misal `80M/150M` = Upload 80M, Download 150M). Jangan terbalik.
 5. **Verifikasi live sebelum klaim:** selalu cek kondisi nyata (`drift`, `olt_telemetry.py`, atau SSH) sebelum & sesudah eksekusi.
 6. **Dilarang aktifkan `action=reject reject-with=tcp-reset` pada traffic outbound massal port 443 (`Rule 10c`)** — memicu retry storm & CPU 98%. Gunakan `action=drop` untuk blokir internet massal (cukup `reject` di DoT 853 & `7b2` khusus `10.10.10.10:443`).
+7. **Dilarang hapus WAN utama PPPoE `GGC-01..08`** (WAN1, user `GGC-01..08`) — itu akses utama ke ONT. Yang boleh dihapus hanya WAN2 ujian (`ujian1..8`, PPPoE, bitBind `000001000100`).
+8. **Saat menambah WAN Bridge VLAN 20, hapus dulu WAN ujian (`ujian1..8`) kalau masih ada** — jangan tambah Bridge sebelum WAN ujian dihapus. Berlaku untuk operasi hotspot SMK Nuda Net (mode harian).
+9. **Standar radio GGC-Link mode harian (hotspot SMK Nuda Net):** TxPower 2.4G = 60%, 5G = 100%; Max User 2.4G = 28–30; SSID 2.4G = `smknuda@net`, 5G = `smknuda@net_5G`, keduanya OPEN. Jangan ubah standar ini tanpa perintah Beng (sync saat ini masih memaksa 2.4G = 80% — harus diperbaiki ke 60% sebelum sync dipakai lagi).
 
 ---
 
